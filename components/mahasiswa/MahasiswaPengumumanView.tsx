@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Megaphone,
@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Info,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { HeroBanner } from '@/components/ui';
 
@@ -34,6 +35,7 @@ export default function MahasiswaPengumumanView({
   formatDate,
   getTag,
 }: MahasiswaPengumumanViewProps) {
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState<PengumumanItem | null>(null);
   return (
     <div className="kkn-page-container font-sans">
       <HeroBanner
@@ -125,9 +127,9 @@ export default function MahasiswaPengumumanView({
       ) : (
         <div className="space-y-4">
           {items.map((ann) => (
-            <Link
+            <div
               key={ann.id}
-              href={`/pengumuman/${ann.id}`}
+              onClick={() => setSelectedAnnouncement(ann)}
               className="group block bg-gradient-to-br from-white to-[#F2F8F5] rounded-2xl sm:rounded-3xl border border-[#C0E6D8] p-5 sm:p-6 shadow-xs hover:shadow-md hover:border-[#0E4A3E] transition-all duration-200 cursor-pointer"
             >
               <div className="flex items-start gap-4">
@@ -159,8 +161,79 @@ export default function MahasiswaPengumumanView({
                   </div>
                 </div>
               </div>
-            </Link>
+            </div>
           ))}
+        </div>
+      )}
+
+      {/* ── Modal Detail Pengumuman Mahasiswa ── */}
+      {selectedAnnouncement && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
+            {/* Modal Header */}
+            <div className="bg-[#0E4A3E] text-white px-6 py-4 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-emerald-300 shrink-0">
+                  <Megaphone className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold tracking-widest uppercase text-emerald-300 block">
+                    Detail Pengumuman Resmi
+                  </span>
+                  <h3 className="font-extrabold text-sm sm:text-base tracking-wide truncate">
+                    {selectedAnnouncement.judul}
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedAnnouncement(null)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-2"
+                title="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+              <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100">
+                <span className="bg-[#EAF5F0] text-[#0E4A3E] border border-[#C0E6D8] text-[11px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+                  {getTag(selectedAnnouncement.judul)}
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  {formatDate(selectedAnnouncement.tanggal_publish)}
+                </span>
+                <span className="text-xs text-slate-300">•</span>
+                <span className="text-xs text-slate-600 font-semibold">
+                  {selectedAnnouncement.nama_user || 'Panitia LP2M UINSSC'}
+                </span>
+              </div>
+
+              <div className="text-slate-700 text-sm leading-relaxed whitespace-pre-line space-y-3 font-normal">
+                {selectedAnnouncement.isi}
+              </div>
+
+              <div className="bg-[#EAF5F0] border border-[#C0E6D8] rounded-xl p-3.5 text-xs text-slate-600 flex items-start gap-2.5 mt-4">
+                <Info className="w-4 h-4 text-[#0E4A3E] shrink-0 mt-0.5" />
+                <p>
+                  Jika ada pertanyaan atau kendala seputar isi pengumuman ini, mahasiswa dapat menghubungi Sekretariat LP2M di Gedung Rektorat atau melalui narahubung resmi.
+                </p>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setSelectedAnnouncement(null)}
+                className="px-5 py-2 rounded-xl bg-[#0E4A3E] hover:bg-[#08362d] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+              >
+                Tutup Pengumuman
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
