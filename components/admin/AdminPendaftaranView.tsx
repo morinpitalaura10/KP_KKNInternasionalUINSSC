@@ -34,6 +34,7 @@ export interface PendaftaranItem {
   tahun_periode: string;
   id_periode_negara: number;
   nama_negara: string;
+  mitra_negara_list?: string;
   status_pendaftaran: string;
   status_label: string;
   tanggal_daftar: string;
@@ -410,7 +411,9 @@ export default function AdminPendaftaranView({
                 <div className="col-span-2 pr-3">
                   <div className="flex items-center gap-1.5 font-bold text-slate-800 text-[11px]">
                     <Globe2 className="w-3.5 h-3.5 text-[#568E7D] shrink-0" />
-                    <span>{item.nama_negara}</span>
+                    <span>
+                      {item.status_pendaftaran === 'Lolos' ? item.nama_negara : 'Menunggu Seleksi'}
+                    </span>
                   </div>
                   <p className="text-[10px] text-slate-500 line-clamp-1">{item.nama_periode}</p>
                 </div>
@@ -640,8 +643,12 @@ export default function AdminPendaftaranView({
                           <span className="font-bold text-slate-800">{selectedDetail.nama_periode}</span>
                         </div>
                         <div className="flex justify-between py-1 border-b border-slate-200/60">
-                          <span className="text-slate-500">Negara Tujuan:</span>
-                          <span className="font-bold text-[#0E4A3E]">{selectedDetail.nama_negara}</span>
+                          <span className="text-slate-500">Negara Penempatan:</span>
+                          <span className="font-bold text-[#0E4A3E]">
+                            {selectedDetail.status_pendaftaran === 'Lolos'
+                              ? selectedDetail.nama_negara
+                              : `Menunggu Hasil Seleksi (${selectedDetail.mitra_negara_list || 'Alokasi LP2M'})`}
+                          </span>
                         </div>
                         <div className="flex justify-between py-1 border-b border-slate-200/60">
                           <span className="text-slate-500">Tahun Akademik:</span>

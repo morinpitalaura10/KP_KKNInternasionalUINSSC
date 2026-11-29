@@ -59,6 +59,7 @@ export interface MahasiswaVerifikasiItem {
   total_sks: number;
   nama_periode: string;
   negara_tujuan: string;
+  mitra_negara_list?: string;
   status_pendaftaran: string;
   tanggal_daftar: string | null;
   status_verifikasi: 'Lengkap & Valid' | 'Perlu Revisi' | 'Menunggu Verifikasi' | 'Belum Upload';
@@ -315,9 +316,15 @@ export default function StaffVerifikasiView({
               <span className="kkn-badge-fakultas mt-1">{mhs.nama_fakultas}</span>
             </td>
             <td className="kkn-table-td text-center whitespace-nowrap">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
-                <Globe2 className="w-3 h-3 text-sky-600 shrink-0" />
-                <span>{mhs.negara_tujuan}</span>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                  mhs.status_pendaftaran === 'Lolos'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                }`}
+              >
+                <Globe2 className="w-3 h-3 text-current shrink-0" />
+                <span>{mhs.status_pendaftaran === 'Lolos' ? mhs.negara_tujuan : 'Menunggu Seleksi'}</span>
               </span>
               <span className="block text-[10px] text-slate-400 mt-1 truncate">
                 {mhs.nama_periode}
@@ -438,7 +445,12 @@ export default function StaffVerifikasiView({
                   No. HP: <strong className="text-slate-800">{selectedMahasiswa.no_hp}</strong>
                 </span>
                 <span>
-                  Destinasi: <strong className="text-[#0E4A3E]">{selectedMahasiswa.negara_tujuan}</strong>
+                  Penempatan:{' '}
+                  <strong className="text-[#0E4A3E]">
+                    {selectedMahasiswa.status_pendaftaran === 'Lolos'
+                      ? selectedMahasiswa.negara_tujuan
+                      : `Menunggu Hasil Seleksi (${selectedMahasiswa.mitra_negara_list || 'Alokasi LP2M'})`}
+                  </strong>
                 </span>
               </div>
 

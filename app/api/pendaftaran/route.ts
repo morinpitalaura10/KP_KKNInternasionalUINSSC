@@ -27,7 +27,18 @@ export async function GET(req: NextRequest) {
               prodi: { select: { id_prodi: true, nama_prodi: true } },
             },
           },
-          periode: { select: { id_periode: true, nama_periode: true, tahun: true } },
+          periode: {
+            select: {
+              id_periode: true,
+              nama_periode: true,
+              tahun: true,
+              periode_negara: {
+                include: {
+                  negara: { select: { id_negara: true, nama_negara: true, status: true } },
+                },
+              },
+            },
+          },
           periode_negara: {
             include: {
               negara: { select: { id_negara: true, nama_negara: true } },
@@ -117,7 +128,18 @@ export async function GET(req: NextRequest) {
               prodi: { select: { id_prodi: true, nama_prodi: true } },
             },
           },
-          periode: { select: { id_periode: true, nama_periode: true, tahun: true } },
+          periode: {
+            select: {
+              id_periode: true,
+              nama_periode: true,
+              tahun: true,
+              periode_negara: {
+                include: {
+                  negara: { select: { id_negara: true, nama_negara: true, status: true } },
+                },
+              },
+            },
+          },
           periode_negara: {
             include: {
               negara: { select: { id_negara: true, nama_negara: true } },
@@ -288,6 +310,11 @@ function mapPendaftaranItem(item: any) {
     nama_periode: periode?.nama_periode || '-',
     tahun_periode: periode?.tahun || null,
     nama_negara: negara?.nama_negara || '-',
+    mitra_negara_list: (periode?.periode_negara || [])
+      .filter((pn: any) => pn.negara && pn.negara.status !== false)
+      .map((pn: any) => pn.negara?.nama_negara)
+      .filter(Boolean)
+      .join(', '),
     jenis_kelamin: item.jenis_kelamin,
     no_hp: item.no_hp,
     alamat: item.alamat,

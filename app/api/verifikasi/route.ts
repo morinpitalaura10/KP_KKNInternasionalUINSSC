@@ -90,6 +90,11 @@ function mapMahasiswaVerifikasiItem(p: any) {
     total_sks: p.total_sks || 0,
     nama_periode: p.periode?.nama_periode || '-',
     negara_tujuan: p.periode_negara?.negara?.nama_negara || '-',
+    mitra_negara_list: (p.periode?.periode_negara || [])
+      .filter((pn: any) => pn.negara && pn.negara.status !== false)
+      .map((pn: any) => pn.negara?.nama_negara)
+      .filter(Boolean)
+      .join(', '),
     status_pendaftaran: p.status_pendaftaran,
     tanggal_daftar: p.tanggal_daftar ? p.tanggal_daftar.toISOString() : null,
     status_verifikasi: statusVerifikasi,
@@ -149,7 +154,17 @@ export async function GET(req: NextRequest) {
         where: { id_pendaftaran: parseInt(idPendaftaran, 10) },
         include: {
           mahasiswa: { include: { users: true, fakultas: true, prodi: true } },
-          periode: { select: { nama_periode: true, status: true } },
+          periode: {
+            select: {
+              nama_periode: true,
+              status: true,
+              periode_negara: {
+                include: {
+                  negara: { select: { id_negara: true, nama_negara: true, status: true } },
+                },
+              },
+            },
+          },
           periode_negara: { include: { negara: true } },
           dokumen_pendaftaran: {
             include: {
@@ -223,7 +238,17 @@ export async function GET(req: NextRequest) {
         where,
         include: {
           mahasiswa: { include: { users: true, fakultas: true, prodi: true } },
-          periode: { select: { nama_periode: true, status: true } },
+          periode: {
+            select: {
+              nama_periode: true,
+              status: true,
+              periode_negara: {
+                include: {
+                  negara: { select: { id_negara: true, nama_negara: true, status: true } },
+                },
+              },
+            },
+          },
           periode_negara: { include: { negara: true } },
           dokumen_pendaftaran: {
             include: {

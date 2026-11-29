@@ -24,6 +24,7 @@ export interface PendaftarItem {
   nama_fakultas: string;
   nama_prodi: string;
   nama_negara: string;
+  mitra_negara_list?: string;
   nama_periode: string;
   ipk: number | null;
   tanggal_daftar: string;
@@ -151,7 +152,11 @@ export default function StaffPendaftarView({
             <td className="kkn-table-td text-slate-700">
               <p className="font-semibold text-xs whitespace-nowrap">{formatDate(item.tanggal_daftar)}</p>
               <span className="text-[11px] text-slate-500 block mt-0.5 whitespace-nowrap">
-                Tujuan: <strong className="text-[#0E4A3E]">{item.nama_negara || 'Malaysia'}</strong>
+                {item.status_pendaftaran === 'Lolos' ? (
+                  <>Tujuan: <strong className="text-[#0E4A3E]">{item.nama_negara}</strong></>
+                ) : (
+                  <>Alokasi: <span className="text-amber-700 font-semibold">Menunggu Seleksi</span></>
+                )}
               </span>
             </td>
             <td className="kkn-table-td text-center whitespace-nowrap">
@@ -236,9 +241,23 @@ export default function StaffPendaftarView({
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                   <span className="text-slate-400 block font-bold text-[10px] uppercase">Negara Penempatan</span>
-                  <span className="font-black text-slate-800 text-sm">
-                    {selectedDetail.nama_negara}
-                  </span>
+                  {selectedDetail.status_pendaftaran === 'Lolos' ? (
+                    <div>
+                      <span className="font-black text-[#0E4A3E] text-sm">
+                        {selectedDetail.nama_negara}
+                      </span>
+                      <span className="block text-[10px] text-emerald-600 font-semibold mt-0.5">Resmi Ditetapkan</span>
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="font-bold text-amber-700 text-xs block">
+                        Menunggu Hasil Seleksi
+                      </span>
+                      <span className="block text-[10px] text-slate-500 font-medium mt-0.5">
+                        Mitra: {selectedDetail.mitra_negara_list || 'Malaysia, Thailand'} (Alokasi LP2M)
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
