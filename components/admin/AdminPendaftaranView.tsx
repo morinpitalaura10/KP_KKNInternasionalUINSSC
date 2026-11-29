@@ -120,6 +120,77 @@ export interface AdminPendaftaranViewProps {
   fetchData: (s?: string, st?: string, per?: string, p?: number) => void;
 }
 
+function parseDeskripsiDiri(raw?: string | null) {
+  if (!raw) return { organisasi: '-', bahasa: '-', motivasi: '-' };
+  const orgMatch = raw.match(/\[Pengalaman Organisasi\]:\s*([\s\S]*?)(?=\n\[|$)/);
+  const bhsMatch = raw.match(/\[Kemampuan Bahasa Asing\]:\s*([\s\S]*?)(?=\n\[|$)/);
+  const motMatch = raw.match(/\[Motivasi\]:\s*([\s\S]*?)(?=\n\[|$)/);
+
+  return {
+    organisasi: orgMatch ? orgMatch[1].trim() : '-',
+    bahasa: bhsMatch ? bhsMatch[1].trim() : '-',
+    motivasi: motMatch ? motMatch[1].trim() : (raw.startsWith('[') ? '-' : raw.trim()),
+  };
+}
+
+function renderRichText(text?: string) {
+  if (!text || text === '-') {
+    return <p className="text-slate-400 italic text-xs">Belum ada data yang diisikan.</p>;
+  }
+
+  const lines = text.split('\n');
+  return (
+    <div className="space-y-1.5 text-xs text-slate-700 leading-relaxed">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={idx} className="h-1" />;
+
+        const isBullet = trimmed.startsWith('•') || trimmed.startsWith('- ') || trimmed.startsWith('* ');
+        const lineContent = isBullet ? trimmed.replace(/^[•\-\*]\s*/, '') : trimmed;
+
+        const parts: React.ReactNode[] = [];
+        const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+        let lastIndex = 0;
+        let match: RegExpExecArray | null;
+
+        while ((match = tokenRegex.exec(lineContent)) !== null) {
+          if (match.index > lastIndex) {
+            parts.push(lineContent.substring(lastIndex, match.index));
+          }
+          const token = match[0];
+          if (token.startsWith('**') && token.endsWith('**')) {
+            parts.push(
+              <strong key={match.index} className="font-bold text-slate-900">
+                {token.slice(2, -2)}
+              </strong>
+            );
+          } else if (token.startsWith('*') && token.endsWith('*')) {
+            parts.push(
+              <em key={match.index} className="italic text-slate-800">
+                {token.slice(1, -1)}
+              </em>
+            );
+          }
+          lastIndex = tokenRegex.lastIndex;
+        }
+        if (lastIndex < lineContent.length) {
+          parts.push(lineContent.substring(lastIndex));
+        }
+
+        if (isBullet) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-2">
+              <span className="text-[#0E4A3E] font-bold leading-none mt-0.5">•</span>
+              <span className="flex-1">{parts}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{parts}</p>;
+      })}
+    </div>
+  );
+}
+
 export default function AdminPendaftaranView({
   isLoading,
   statusMessage,
@@ -590,15 +661,58 @@ export default function AdminPendaftaranView({
                     </div>
                   </div>
 
-                  {/* Deskripsi Diri & Motivasi */}
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                    <h4 className="font-extrabold text-[#0E4A3E] uppercase text-xs tracking-wider">
-                      Deskripsi Diri & Motivasi KKN Internasional
-                    </h4>
-                    <p className="text-slate-700 leading-relaxed italic bg-white p-3.5 rounded-xl border border-slate-200/60">
-                      &quot;{selectedDetail.deskripsi_diri}&quot;
-                    </p>
-                  </div>
+                  {/* Deskripsi Diri & Motivasi dengan Rich Text Parser */}
+                  {(() => {
+                    const parsed = parseDeskripsiDiri(selectedDetail.deskripsi_diri);
+                    return (
+                      <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                        <h4 className="font-extrabold text-[#0E4A3E] uppercase text-xs tracking-wider">
+                          Deskripsi Diri & Motivasi KKN Internasional
+                        </h4>
+
+                        <div className="space-y-3">
+                          {parsed.motivasi !== '-' && (
+                            <div>
+                              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                                Motivasi & Esai:
+                              </span>
+                              <div className="bg-white p-3.5 rounded-xl border border-slate-200/60 shadow-2xs">
+                                {renderRichText(parsed.motivasi)}
+                              </div>
+                            </div>
+                          )}
+
+                          {parsed.organisasi !== '-' && (
+                            <div>
+                              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                                Pengalaman Organisasi:
+                              </span>
+                              <div className="bg-white p-3.5 rounded-xl border border-slate-200/60 shadow-2xs">
+                                {renderRichText(parsed.organisasi)}
+                              </div>
+                            </div>
+                          )}
+
+                          {parsed.bahasa !== '-' && (
+                            <div>
+                              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                                Kemampuan Bahasa Asing:
+                              </span>
+                              <div className="bg-white p-3.5 rounded-xl border border-slate-200/60 shadow-2xs">
+                                {renderRichText(parsed.bahasa)}
+                              </div>
+                            </div>
+                          )}
+
+                          {parsed.motivasi === '-' && parsed.organisasi === '-' && parsed.bahasa === '-' && (
+                            <div className="bg-white p-3.5 rounded-xl border border-slate-200/60 shadow-2xs">
+                              {renderRichText(selectedDetail.deskripsi_diri)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
