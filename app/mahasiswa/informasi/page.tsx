@@ -85,8 +85,8 @@ export default function InformasiPage() {
         }
 
         if (negJson.success && Array.isArray(negJson.data)) {
-          const opened = negJson.data.filter((n: NegaraRow) => n.isActiveInCurrentPeriode);
-          setNegaraList(opened.length > 0 ? opened : negJson.data);
+          const opened = negJson.data.filter((n: NegaraRow) => Boolean(n.status) && Boolean(n.isActiveInCurrentPeriode));
+          setNegaraList(opened.length > 0 ? opened : negJson.data.filter((n: NegaraRow) => Boolean(n.status)));
         }
 
         if (akadJson.success && akadJson.data) {

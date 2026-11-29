@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
         status: n.status,
         foto: extra?.foto || (n as any).foto || (n.nama_negara.toLowerCase().includes('thailand') ? '/thailand_kkn.jpg' : '/hero_bg.jpg'),
         deskripsi: extra?.deskripsi || (n as any).deskripsi || '',
-        isActiveInCurrentPeriode: activePeriodLink ? Boolean(activePeriodLink.status) : false,
+        isActiveInCurrentPeriode: Boolean(n.status) && activePeriodLink ? Boolean(activePeriodLink.status) : false,
         id_periode_negara: activePeriodLink ? activePeriodLink.id_periode_negara : null,
         totalPeriode: n.periode_negara.length,
         totalPendaftar,
@@ -216,6 +216,16 @@ export async function PUT(req: NextRequest) {
     }
     if (status !== undefined) {
       updateData.status = Boolean(status);
+      if (!updateData.status) {
+        // Jika status sistem dimatikan, otomatis nonaktifkan dari periode aktif
+        const activePeriode = await prisma.periode.findFirst({ where: { status: 'Aktif' } });
+        if (activePeriode) {
+          await prisma.periode_negara.updateMany({
+            where: { id_periode: activePeriode.id_periode, id_negara: targetId },
+            data: { status: false },
+          });
+        }
+      }
     }
 
     let updated = existing;
