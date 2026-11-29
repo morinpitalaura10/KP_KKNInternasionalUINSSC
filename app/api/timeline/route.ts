@@ -65,8 +65,26 @@ export function formatIndonesianDateRange(mulai: Date | string, selesai: Date | 
   return `${dayStart} ${months[monthStart]} ${yearStart} - ${dayEnd} ${months[monthEnd]} ${yearEnd}`;
 }
 
-function mapTimelineItem(item: any) {
-  const computedStatus = computeTimelineStatus(item.tanggal_mulai, item.tanggal_selesai);
+function mapTimelineItem(
+  item: any,
+  isHasilPublished: boolean = false,
+  pengumumanUrutan: number | null = null
+) {
+  let computedStatus = computeTimelineStatus(item.tanggal_mulai, item.tanggal_selesai);
+
+  // Jika hasil kelulusan seleksi sudah resmi dipublikasikan oleh LP2M:
+  // Tahapan sebelum pengumuman (Pendaftaran, Verifikasi, Tes, Wawancara) otomatis Selesai,
+  // dan Tahapan Pengumuman menjadi Berlangsung (atau Selesai jika tanggalnya sudah lewat).
+  if (isHasilPublished && pengumumanUrutan !== null) {
+    if (item.urutan < pengumumanUrutan) {
+      computedStatus = 'Selesai';
+    } else if (item.urutan === pengumumanUrutan) {
+      const nowStr = toDateOnlyString(new Date());
+      const endStr = toDateOnlyString(item.tanggal_selesai);
+      computedStatus = nowStr > endStr ? 'Selesai' : 'Berlangsung';
+    }
+  }
+
   const formattedRange = formatIndonesianDateRange(item.tanggal_mulai, item.tanggal_selesai);
 
   return {
@@ -359,6 +377,7 @@ export async function GET(req: NextRequest) {
             nama_periode: true,
             tahun: true,
             status: true,
+            hasil_dipublikasi: true,
           },
         },
       },
@@ -368,9 +387,13 @@ export async function GET(req: NextRequest) {
       ],
     });
 
+    const isHasilPublished = items.some((it) => it.periode?.hasil_dipublikasi);
+    const pengumumanStage = items.find((it) => it.is_pengumuman || /pengumuman/i.test(it.nama_tahapan));
+    const pengumumanUrutan = pengumumanStage ? pengumumanStage.urutan : null;
+
     return NextResponse.json({
       success: true,
-      data: items.map(mapTimelineItem),
+      data: items.map((it) => mapTimelineItem(it, isHasilPublished, pengumumanUrutan)),
     });
   } catch (error) {
     console.error('Error fetching timeline:', error);
