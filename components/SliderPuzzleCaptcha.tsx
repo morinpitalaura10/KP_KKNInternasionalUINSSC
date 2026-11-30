@@ -18,9 +18,10 @@ const START_X = 12; // Posisi awal kepingan puzzle di kiri
 const TOLERANCE = 10; // Toleransi presisi pixel yang nyaman dan ramah
 
 const PUZZLE_IMAGES = [
-  '/hero_bg.jpg',
   '/thailand_kkn.jpg',
   '/filipina_kkn.jpg',
+  '/hero_bg.jpg',
+  '/uinssc_delegates.jpg',
 ];
 
 export default function SliderPuzzleCaptcha({
@@ -39,7 +40,7 @@ export default function SliderPuzzleCaptcha({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [status, setStatus] = useState<'idle' | 'dragging' | 'success' | 'failed'>('idle');
   const [currentImageIndex, setCurrentImageIndex] = useState<number>(0);
-  const [isLoadingImage, setIsLoadingImage] = useState<boolean>(false);
+  const [isLoadingImage, setIsLoadingImage] = useState<boolean>(true);
 
   // Path bentuk kepingan puzzle (modern jigsaw dengan lekukan Bézier yang halus & proporsional)
   const drawPuzzlePath = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number) => {
@@ -94,62 +95,10 @@ export default function SliderPuzzleCaptcha({
     ctx.closePath();
   }, []);
 
-  // Gambar latar belakang dekoratif bermotif UINSSC jika gambar eksternal sedang loading atau gagal
-  const drawProceduralBackground = useCallback((ctx: CanvasRenderingContext2D, width: number, height: number, themeIdx: number) => {
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    if (themeIdx % 3 === 0) {
-      grad.addColorStop(0, '#0E4A3E');
-      grad.addColorStop(0.5, '#1b695a');
-      grad.addColorStop(1, '#568E7D');
-    } else if (themeIdx % 3 === 1) {
-      grad.addColorStop(0, '#115e59');
-      grad.addColorStop(0.5, '#047857');
-      grad.addColorStop(1, '#10b981');
-    } else {
-      grad.addColorStop(0, '#064e3b');
-      grad.addColorStop(0.5, '#065f46');
-      grad.addColorStop(1, '#059669');
-    }
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = 1;
-    for (let x = 10; x < width; x += 20) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-    }
-    for (let y = 10; y < height; y += 20) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.beginPath();
-    ctx.arc(55, 35, 30, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(195, 65, 40, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('KKN INTERNASIONAL', 35, 38);
-    ctx.font = '10px sans-serif';
-    ctx.fillText('UIN SIBER SYEKH NURJATI', 35, 55);
-
-    ctx.restore();
-  }, []);
-
-  // Inisialisasi kanvas gambar dan potongan puzzle
+  // Inisialisasi kanvas gambar dan potongan puzzle menggunakan foto asli
   const initPuzzle = useCallback(() => {
     const currentToken = ++loadTokenRef.current;
+    setIsLoadingImage(true);
     setStatus('idle');
     setSliderX(0);
 
@@ -164,7 +113,7 @@ export default function SliderPuzzleCaptcha({
     setTargetX(randX);
     setTargetY(randY);
 
-    const renderWithSource = (imageSource?: HTMLImageElement | null) => {
+    const renderWithImage = (img: HTMLImageElement) => {
       if (currentToken !== loadTokenRef.current) return;
 
       const bgCanvas = bgCanvasRef.current;
@@ -175,14 +124,11 @@ export default function SliderPuzzleCaptcha({
       const pieceCtx = pieceCanvas.getContext('2d');
       if (!bgCtx || !pieceCtx) return;
 
+      // 1. Gambar foto asli secara tajam dan proporsional di kanvas
       bgCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-      if (imageSource && imageSource.complete && imageSource.naturalWidth > 0) {
-        bgCtx.drawImage(imageSource, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-      } else {
-        drawProceduralBackground(bgCtx, CANVAS_WIDTH, CANVAS_HEIGHT, currentImageIndex);
-      }
+      bgCtx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-      // Siapkan kanvas kepingan puzzle
+      // 2. Siapkan kanvas kepingan puzzle
       const pDim = PIECE_SIZE + PADDING * 2;
       pieceCanvas.width = pDim;
       pieceCanvas.height = pDim;
@@ -192,6 +138,7 @@ export default function SliderPuzzleCaptcha({
       drawPuzzlePath(pieceCtx, PADDING, PADDING);
       pieceCtx.clip();
 
+      // Ambil potongan foto langsung dari bgCanvas
       pieceCtx.drawImage(
         bgCanvas,
         randX - PADDING,
@@ -204,12 +151,13 @@ export default function SliderPuzzleCaptcha({
         pDim
       );
 
+      // Beri garis tepi putih elegan pada kepingan puzzle
       pieceCtx.lineWidth = 1.5;
       pieceCtx.strokeStyle = '#ffffff';
       pieceCtx.stroke();
       pieceCtx.restore();
 
-      // Lubang target gelap di bgCanvas
+      // 3. Buat lubang target gelap pada foto di bgCanvas
       bgCtx.save();
       drawPuzzlePath(bgCtx, randX, randY);
       bgCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -222,23 +170,21 @@ export default function SliderPuzzleCaptcha({
       setIsLoadingImage(false);
     };
 
-    // Render instan terlebih dahulu (0 detik) agar pengguna tidak pernah menunggu loading!
-    renderWithSource(null);
-
-    // Muat gambar foto di latar belakang (jika ada) dan ganti saat gambar siap
     const img = new Image();
+    // PENTING: Pasang listener sebelum assign src agar tidak terlewat jika di-cache
     img.onload = () => {
-      renderWithSource(img);
+      renderWithImage(img);
     };
     img.onerror = () => {
       setIsLoadingImage(false);
     };
     img.src = PUZZLE_IMAGES[currentImageIndex];
 
+    // Jika gambar sudah selesai di-load oleh browser sebelumnya (cache), langsung render seketika!
     if (img.complete && img.naturalWidth > 0) {
-      renderWithSource(img);
+      renderWithImage(img);
     }
-  }, [currentImageIndex, drawPuzzlePath, drawProceduralBackground]);
+  }, [currentImageIndex, drawPuzzlePath]);
 
   useEffect(() => {
     initPuzzle();
