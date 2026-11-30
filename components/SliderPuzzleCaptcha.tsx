@@ -18,7 +18,7 @@ const START_X = 12; // Posisi awal kepingan puzzle di kiri
 const TOLERANCE = 10; // Toleransi presisi pixel yang nyaman dan ramah
 
 const PUZZLE_IMAGES = [
-  '/uinssc_delegates.jpg',
+  '/hero_bg.jpg',
   '/thailand_kkn.jpg',
   '/filipina_kkn.jpg',
 ];
@@ -39,21 +39,21 @@ export default function SliderPuzzleCaptcha({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [status, setStatus] = useState<'idle' | 'dragging' | 'success' | 'failed'>('idle');
   const [currentImageIndex, setCurrentImageIndex] = useState<number>(0);
-  const [isLoadingImage, setIsLoadingImage] = useState<boolean>(true);
+  const [isLoadingImage, setIsLoadingImage] = useState<boolean>(false);
 
   // Path bentuk kepingan puzzle (modern jigsaw dengan lekukan Bézier yang halus & proporsional)
   const drawPuzzlePath = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number) => {
-    const l = PIECE_SIZE; // 34px
-    const cr = 3; // Sudut kotak sedikit membulat agar modern & rapi
-    const tw = 12; // Lebar tab
-    const th = 6.5; // Tinggi tonjolan tab
+    const l = PIECE_SIZE;
+    const cr = 3;
+    const tw = 12;
+    const th = 6.5;
     const midX = x + l / 2;
     const midY = y + l / 2;
 
     ctx.beginPath();
     ctx.moveTo(x + cr, y);
 
-    // 1. SISI ATAS: garis dengan tonjolan tab Bézier yang mengalir mulus
+    // 1. SISI ATAS
     ctx.lineTo(midX - tw / 2, y);
     ctx.bezierCurveTo(
       midX - tw / 3, y - th * 0.45,
@@ -68,7 +68,7 @@ export default function SliderPuzzleCaptcha({
     ctx.lineTo(x + l - cr, y);
     ctx.arcTo(x + l, y, x + l, y + cr, cr);
 
-    // 2. SISI KANAN: garis dengan tonjolan tab Bézier yang mengalir mulus
+    // 2. SISI KANAN
     ctx.lineTo(x + l, midY - tw / 2);
     ctx.bezierCurveTo(
       x + l + th * 0.45, midY - tw / 3,
@@ -83,28 +83,88 @@ export default function SliderPuzzleCaptcha({
     ctx.lineTo(x + l, y + l - cr);
     ctx.arcTo(x + l, y + l, x + l - cr, y + l, cr);
 
-    // 3. SISI BAWAH: garis lurus bersih dengan sudut membulat
+    // 3. SISI BAWAH
     ctx.lineTo(x + cr, y + l);
     ctx.arcTo(x, y + l, x, y + l - cr, cr);
 
-    // 4. SISI KIRI: garis lurus bersih dengan sudut membulat
+    // 4. SISI KIRI
     ctx.lineTo(x, y + cr);
     ctx.arcTo(x, y, x + cr, y, cr);
 
     ctx.closePath();
   }, []);
 
+  // Gambar latar belakang dekoratif bermotif UINSSC jika gambar eksternal sedang loading atau gagal
+  const drawProceduralBackground = useCallback((ctx: CanvasRenderingContext2D, width: number, height: number, themeIdx: number) => {
+    const grad = ctx.createLinearGradient(0, 0, width, height);
+    if (themeIdx % 3 === 0) {
+      grad.addColorStop(0, '#0E4A3E');
+      grad.addColorStop(0.5, '#1b695a');
+      grad.addColorStop(1, '#568E7D');
+    } else if (themeIdx % 3 === 1) {
+      grad.addColorStop(0, '#115e59');
+      grad.addColorStop(0.5, '#047857');
+      grad.addColorStop(1, '#10b981');
+    } else {
+      grad.addColorStop(0, '#064e3b');
+      grad.addColorStop(0.5, '#065f46');
+      grad.addColorStop(1, '#059669');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 1;
+    for (let x = 10; x < width; x += 20) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+    for (let y = 10; y < height; y += 20) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.beginPath();
+    ctx.arc(55, 35, 30, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(195, 65, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('KKN INTERNASIONAL', 35, 38);
+    ctx.font = '10px sans-serif';
+    ctx.fillText('UIN SIBER SYEKH NURJATI', 35, 55);
+
+    ctx.restore();
+  }, []);
+
   // Inisialisasi kanvas gambar dan potongan puzzle
   const initPuzzle = useCallback(() => {
     const currentToken = ++loadTokenRef.current;
-    setIsLoadingImage(true);
     setStatus('idle');
     setSliderX(0);
 
-    const img = new Image();
-    img.src = PUZZLE_IMAGES[currentImageIndex];
+    const minX = 85;
+    const maxX = CANVAS_WIDTH - PIECE_SIZE - PADDING - 10;
+    const minY = PADDING + 4;
+    const maxY = CANVAS_HEIGHT - PIECE_SIZE - PADDING - 4;
 
-    img.onload = () => {
+    const randX = Math.floor(Math.random() * (maxX - minX)) + minX;
+    const randY = Math.floor(Math.random() * (maxY - minY)) + minY;
+
+    setTargetX(randX);
+    setTargetY(randY);
+
+    const renderWithSource = (imageSource?: HTMLImageElement | null) => {
       if (currentToken !== loadTokenRef.current) return;
 
       const bgCanvas = bgCanvasRef.current;
@@ -115,23 +175,14 @@ export default function SliderPuzzleCaptcha({
       const pieceCtx = pieceCanvas.getContext('2d');
       if (!bgCtx || !pieceCtx) return;
 
-      // Tentukan posisi lubang puzzle secara acak namun aman di dalam batas kanvas
-      const minX = 85;
-      const maxX = CANVAS_WIDTH - PIECE_SIZE - PADDING - 10;
-      const minY = PADDING + 4;
-      const maxY = CANVAS_HEIGHT - PIECE_SIZE - PADDING - 4;
-
-      const randX = Math.floor(Math.random() * (maxX - minX)) + minX;
-      const randY = Math.floor(Math.random() * (maxY - minY)) + minY;
-
-      setTargetX(randX);
-      setTargetY(randY);
-
-      // 1. Gambar background gambar utama terlebih dahulu pada ukuran kanvas tampilan
       bgCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-      bgCtx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      if (imageSource && imageSource.complete && imageSource.naturalWidth > 0) {
+        bgCtx.drawImage(imageSource, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      } else {
+        drawProceduralBackground(bgCtx, CANVAS_WIDTH, CANVAS_HEIGHT, currentImageIndex);
+      }
 
-      // 2. Siapkan kanvas kepingan puzzle
+      // Siapkan kanvas kepingan puzzle
       const pDim = PIECE_SIZE + PADDING * 2;
       pieceCanvas.width = pDim;
       pieceCanvas.height = pDim;
@@ -141,7 +192,6 @@ export default function SliderPuzzleCaptcha({
       drawPuzzlePath(pieceCtx, PADDING, PADDING);
       pieceCtx.clip();
 
-      // PENTING: Ambil potongan gambar langsung dari bgCanvas (skala tampilan), BUKAN dari img mentah!
       pieceCtx.drawImage(
         bgCanvas,
         randX - PADDING,
@@ -154,13 +204,12 @@ export default function SliderPuzzleCaptcha({
         pDim
       );
 
-      // Beri garis tepi putih pada kepingan puzzle
       pieceCtx.lineWidth = 1.5;
       pieceCtx.strokeStyle = '#ffffff';
       pieceCtx.stroke();
       pieceCtx.restore();
 
-      // 3. Setelah kepingan diambil, baru buat lubang target gelap di bgCanvas
+      // Lubang target gelap di bgCanvas
       bgCtx.save();
       drawPuzzlePath(bgCtx, randX, randY);
       bgCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -173,10 +222,23 @@ export default function SliderPuzzleCaptcha({
       setIsLoadingImage(false);
     };
 
+    // Render instan terlebih dahulu (0 detik) agar pengguna tidak pernah menunggu loading!
+    renderWithSource(null);
+
+    // Muat gambar foto di latar belakang (jika ada) dan ganti saat gambar siap
+    const img = new Image();
+    img.onload = () => {
+      renderWithSource(img);
+    };
     img.onerror = () => {
       setIsLoadingImage(false);
     };
-  }, [currentImageIndex, drawPuzzlePath]);
+    img.src = PUZZLE_IMAGES[currentImageIndex];
+
+    if (img.complete && img.naturalWidth > 0) {
+      renderWithSource(img);
+    }
+  }, [currentImageIndex, drawPuzzlePath, drawProceduralBackground]);
 
   useEffect(() => {
     initPuzzle();
@@ -311,9 +373,9 @@ export default function SliderPuzzleCaptcha({
       {/* 2. Area Kanvas Gambar Puzzle Mungil (Tinggi tepat 100px, lebar 260px) */}
       <div className="relative w-[260px] h-[100px] mx-auto overflow-hidden bg-slate-800 rounded-lg shadow-inner">
         {isLoadingImage && (
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-800 text-white text-[10px] z-30">
-            <RefreshCw className="w-4 h-4 animate-spin mr-1.5 text-emerald-400" />
-            Memuat puzzle...
+          <div className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] z-30 flex items-center pointer-events-none">
+            <RefreshCw className="w-2.5 h-2.5 animate-spin mr-1 text-emerald-400" />
+            Memuat...
           </div>
         )}
 
