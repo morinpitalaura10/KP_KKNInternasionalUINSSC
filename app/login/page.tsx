@@ -59,18 +59,11 @@ export default function LoginPage() {
   };
 
 
-  // Cek apakah ada status terblokir yang tersimpan di localStorage saat reload
+  // Hapus sisa penalti blokir lama jika ada saat buka halaman login
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
-      const storedUntil = localStorage.getItem('login_lockout_until');
-      if (storedUntil) {
-        const remaining = Math.ceil((parseInt(storedUntil, 10) - Date.now()) / 1000);
-        if (remaining > 0) {
-          setLockoutSeconds(remaining);
-        } else {
-          localStorage.removeItem('login_lockout_until');
-        }
-      }
+      localStorage.removeItem('login_lockout_until');
+      setLockoutSeconds(0);
     }
   }, []);
 
