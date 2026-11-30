@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { ShieldCheck, RefreshCw, CheckCircle2 } from 'lucide-react';
 
 interface SliderPuzzleCaptchaProps {
@@ -12,14 +12,20 @@ export default function SliderPuzzleCaptcha({
   onSuccess,
   onReset,
 }: SliderPuzzleCaptchaProps) {
-  const [num1, setNum1] = useState(5);
-  const [num2, setNum2] = useState(3);
+  const [num1, setNum1] = useState(6);
+  const [num2, setNum2] = useState(4);
   const [operator, setOperator] = useState<'+' | '-'>('+');
   const [userAnswer, setUserAnswer] = useState('');
   const [isVerified, setIsVerified] = useState(false);
 
+  // Gunakan ref agar perubahan fungsi prop dari parent tidak memicu re-render / acak ulang
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+  const onResetRef = useRef(onReset);
+  onResetRef.current = onReset;
+
   const generateCaptcha = useCallback(() => {
-    const isPlus = Math.random() > 0.3; // 70% penjumlahan, 30% pengurangan
+    const isPlus = Math.random() > 0.25; // 75% penjumlahan, 25% pengurangan
     const n1 = Math.floor(Math.random() * 12) + 2; // 2 - 13
     const n2 = Math.floor(Math.random() * 9) + 1;  // 1 - 9
 
@@ -28,7 +34,6 @@ export default function SliderPuzzleCaptcha({
       setNum2(n2);
       setOperator('+');
     } else {
-      // Pastikan n1 >= n2 agar hasil pengurangan selalu positif
       setNum1(Math.max(n1, n2));
       setNum2(Math.min(n1, n2));
       setOperator('-');
@@ -36,9 +41,10 @@ export default function SliderPuzzleCaptcha({
 
     setUserAnswer('');
     setIsVerified(false);
-    if (onReset) onReset();
-  }, [onReset]);
+    if (onResetRef.current) onResetRef.current();
+  }, []);
 
+  // Soal HANYA dibuat 1 kali saat komponen pertama kali dimuat di layar (mount)
   useEffect(() => {
     generateCaptcha();
   }, [generateCaptcha]);
@@ -47,21 +53,23 @@ export default function SliderPuzzleCaptcha({
     const val = e.target.value.trim();
     setUserAnswer(val);
 
+    const parsed = parseInt(val, 10);
     const correctAnswer = operator === '+' ? num1 + num2 : num1 - num2;
-    if (parseInt(val, 10) === correctAnswer) {
+
+    if (!isNaN(parsed) && parsed === correctAnswer) {
       setIsVerified(true);
-      onSuccess();
+      if (onSuccessRef.current) onSuccessRef.current();
     } else {
       if (isVerified) {
         setIsVerified(false);
-        if (onReset) onReset();
+        if (onResetRef.current) onResetRef.current();
       }
     }
   };
 
   return (
     <div
-      className={`w-full max-w-[320px] mx-auto rounded-xl border p-2.5 transition-all select-none font-sans ${
+      className={`w-full max-w-[320px] mx-auto rounded-xl border p-2.5 transition-all font-sans ${
         isVerified
           ? 'bg-emerald-50/90 border-emerald-400 shadow-sm'
           : 'bg-slate-50 border-slate-200 shadow-xs'
@@ -94,11 +102,11 @@ export default function SliderPuzzleCaptcha({
         {/* Input Jawaban */}
         <div className="relative flex-1">
           <input
-            type="number"
+            type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
             value={userAnswer}
             onChange={handleChange}
-            disabled={isVerified}
             placeholder="Jawaban..."
             className={`w-full py-1.5 px-3 text-xs sm:text-sm font-semibold rounded-lg border outline-none transition-all ${
               isVerified
@@ -119,11 +127,11 @@ export default function SliderPuzzleCaptcha({
         {isVerified ? (
           <span className="text-emerald-700 font-semibold flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            Terverifikasi, silakan klik Login
+            Terverifikasi, silakan klik tombol Login
           </span>
         ) : (
           <span className="text-slate-500 font-normal">
-            Hitung hasil penjumlahan di atas
+            Ketik hasil hitungan di atas untuk verifikasi
           </span>
         )}
       </div>
