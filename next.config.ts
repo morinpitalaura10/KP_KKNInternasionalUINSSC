@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
     '127.0.0.1:3000',
     '103.140.22.112',
     '103.140.22.112:8088',
+    'kkn-internasional.103.140.22.112.nip.io',
+    'kkn.103.140.22.112.nip.io',
+    '*.nip.io',
   ],
 };
 
