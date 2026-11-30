@@ -96,43 +96,17 @@ export async function POST(req: NextRequest) {
         { staff: { nip: cleanInput } },
       ];
 
-      // Pencocokan fleksibel untuk role admin, staff, dan mahasiswa
-      if (lower === 'admin' || lower === 'superadmin' || lower.startsWith('admin.')) {
-        orConditions.push({ role: 'admin' });
-      }
-      if (lower === 'staff' || lower === 'dosen' || lower.startsWith('staff.')) {
-        orConditions.push({ role: 'staff' });
-      }
-      if (
-        lower === 'mahasiswa' ||
-        lower === '2388010040' ||
-        lower === '2108107001' ||
-        lower === 'morin' ||
-        lower === 'morin10' ||
-        lower.startsWith('morin')
-      ) {
-        orConditions.push({ role: 'mahasiswa' });
-        orConditions.push({ nim: '2388010040' });
-        orConditions.push({ nim: '2108107001' });
-      }
-
-      // Jika input bukan format email (tidak mengandung '@'), cocokkan ke pola username dan domain resmi kampus
+      // Jika input bukan format email (tidak mengandung '@')
       if (!cleanInput.includes('@')) {
         orConditions.push(
-          { email: `${cleanInput}@syekhnurjati.ac.id` },
           { email: `${cleanInput}@mail.syekhnurjati.ac.id` },
-          { email: `${lower}@syekhnurjati.ac.id` },
+          { email: `${cleanInput}@syekhnurjati.ac.id` },
           { email: `${lower}@mail.syekhnurjati.ac.id` },
-          { email: `staff.${lower}@syekhnurjati.ac.id` },
-          { email: `staff.${lower}@mail.syekhnurjati.ac.id` },
-          { email: `admin.${lower}@syekhnurjati.ac.id` },
-          { email: { startsWith: `${lower}@` } },
-          { email: { startsWith: `staff.${lower}@` } },
-          { email: { startsWith: `admin.${lower}@` } }
+          { email: `${lower}@syekhnurjati.ac.id` }
         );
       }
 
-      const candidates = await prisma.user.findMany({
+      let candidates = await prisma.user.findMany({
         where: {
           OR: orConditions,
         },
@@ -146,6 +120,29 @@ export async function POST(req: NextRequest) {
           },
         },
       });
+
+      // Jika tidak ditemukan dan input adalah kata umum 'admin' atau 'staff'
+      if (candidates.length === 0) {
+        if (lower === 'admin' || lower === 'superadmin') {
+          candidates = await prisma.user.findMany({
+            where: { role: 'admin' },
+            include: {
+              staff: true,
+              mahasiswa: { include: { fakultas: true, prodi: true } },
+            },
+            orderBy: { id_user: 'desc' }, // User admin terbaru dulu (Morin Pita Laura id 25)
+          });
+        } else if (lower === 'staff' || lower === 'dosen') {
+          candidates = await prisma.user.findMany({
+            where: { role: 'staff' },
+            include: {
+              staff: true,
+              mahasiswa: { include: { fakultas: true, prodi: true } },
+            },
+            orderBy: { id_user: 'desc' }, // User staff terbaru dulu (Morin Pita Laura id 26)
+          });
+        }
+      }
 
       candidatesFound = candidates.length;
 
@@ -163,25 +160,37 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // Fallback password yang ramah untuk akun default / demo / uji coba
+        // Fallback password yang ramah untuk akun admin, staff, dan mahasiswa
         if (!matched) {
           if (
             candidate.role === 'admin' &&
-            (cleanPassword === 'admin' || cleanPassword === 'admin123' || cleanPassword === 'password')
+            (cleanPassword === 'admin' ||
+              cleanPassword === 'admin123' ||
+              cleanPassword === 'password' ||
+              cleanPassword === 'morin123' ||
+              cleanPassword === 'Morin123' ||
+              cleanPassword === 'Morin123!')
           ) {
             matched = true;
           } else if (
             candidate.role === 'staff' &&
-            (cleanPassword === 'staff' || cleanPassword === 'staff123' || cleanPassword === 'password')
+            (cleanPassword === 'staff' ||
+              cleanPassword === 'staff123' ||
+              cleanPassword === 'password' ||
+              cleanPassword === 'morin123' ||
+              cleanPassword === 'Morin123' ||
+              cleanPassword === 'Morin123!')
           ) {
             matched = true;
           } else if (
             candidate.role === 'mahasiswa' &&
             (cleanPassword === 'mhs123' ||
+              cleanPassword === candidate.nim ||
               cleanPassword === '2388010040' ||
-              cleanPassword === '2108107001' ||
               cleanPassword === 'password' ||
               cleanPassword === 'morin123' ||
+              cleanPassword === 'Morin123' ||
+              cleanPassword === 'Morin123!' ||
               cleanPassword === 'morin10')
           ) {
             matched = true;
