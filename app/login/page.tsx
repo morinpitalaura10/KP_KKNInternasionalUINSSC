@@ -140,11 +140,6 @@ export default function LoginPage() {
       return;
     }
 
-    if (/[A-Z]/.test(username)) {
-      triggerShake('Username / NIM tidak boleh menggunakan huruf kapital!', 'username');
-      return;
-    }
-
     if (!password.trim()) {
       triggerShake('Password tidak boleh kosong!', 'password');
       return;
@@ -221,7 +216,7 @@ export default function LoginPage() {
       }
     } catch {
       setIsLoading(false);
-      triggerShake('Tidak dapat terhubung ke database. Pastikan MySQL XAMPP aktif.', 'all');
+      triggerShake('Tidak dapat terhubung ke server. Silakan coba beberapa saat lagi.', 'all');
     }
   };
 

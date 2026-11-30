@@ -31,7 +31,7 @@ export interface BridgeUserProfile {
  * Mengambil Base URL untuk Bridge API dari environment variable (.env)
  */
 export function getBridgeBaseUrl(): string {
-  const url = process.env.BRIDGE_API_URL || '';
+  const url = process.env.BRIDGE_API_URL || 'https://bridge.uinssc.ac.id';
   return url.replace(/\/+$/, '');
 }
 
