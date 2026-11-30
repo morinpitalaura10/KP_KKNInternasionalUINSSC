@@ -23,7 +23,6 @@ export default function LoginPage() {
   const [isShaking, setIsShaking] = useState(false);
   const [successUser, setSuccessUser] = useState<UserAccount | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [lockoutSeconds, setLockoutSeconds] = useState(0);
   const [statusNotification, setStatusNotification] = useState<{
     type: 'warning' | 'error' | 'info';
     title: string;
@@ -59,36 +58,10 @@ export default function LoginPage() {
   };
 
 
-  // Hapus sisa penalti blokir lama jika ada saat buka halaman login
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('login_lockout_until');
-      setLockoutSeconds(0);
-    }
-  }, []);
-
-  // Interval hitung mundur blokir brute force (30 detik)
-  React.useEffect(() => {
-    if (lockoutSeconds <= 0) return;
-
-    const timer = setInterval(() => {
-      setLockoutSeconds((prev) => {
-        if (prev <= 1) {
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('login_lockout_until');
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [lockoutSeconds]);
-
   // Selalu bersihkan sesi jika berada di halaman login & kunci history agar panah (->) abu-abu
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
+      localStorage.removeItem('login_lockout_until');
       // 1. Bersihkan sesi lama agar tidak bisa ditembus lewat panah browser
       localStorage.removeItem('currentUser');
       document.cookie = 'user_role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
@@ -117,12 +90,6 @@ export default function LoginPage() {
     setErrorMessage('');
     setErrorField('');
     setSuccessUser(null);
-
-    // Jika sedang dalam masa penalti lockout
-    if (lockoutSeconds > 0) {
-      triggerShake(`Akses login Anda diblokir sementara. Harap tunggu ${lockoutSeconds} detik lagi.`, 'all');
-      return;
-    }
 
     // Validation
     if (!username.trim()) {
@@ -165,18 +132,6 @@ export default function LoginPage() {
       });
 
       const data = await res.json();
-
-      // Tangani respon jika terblokir oleh Brute Force Protection (HTTP 429 atau isLocked)
-      if (res.status === 429 || data.isLocked) {
-        setIsLoading(false);
-        const sec = Number(data.remainingSeconds) || 30;
-        setLockoutSeconds(sec);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('login_lockout_until', String(Date.now() + sec * 1000));
-        }
-        triggerShake(data.message || `Terlalu banyak percobaan gagal (5x). Diblokir selama ${sec} detik.`, 'all');
-        return;
-      }
 
       if (res.ok && data.success && data.user) {
         setSuccessUser(data.user);
@@ -315,28 +270,6 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Lockout Countdown Alert Banner */}
-            {lockoutSeconds > 0 && (
-              <div className="mb-2.5 p-2.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 text-amber-950 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in">
-                <div className="w-7 h-7 rounded-lg bg-amber-100 border border-amber-300 flex items-center justify-center shrink-0 text-amber-700">
-                  <Lock className="w-3.5 h-3.5 animate-pulse" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-[11px] font-black uppercase tracking-wider text-amber-900">
-                      Akses Diblokir Sementara
-                    </h4>
-                    <span className="bg-amber-200/90 text-amber-950 text-[10px] px-2 py-0.5 rounded-full font-mono font-bold animate-pulse">
-                      {lockoutSeconds}s
-                    </span>
-                  </div>
-                  <p className="text-[10.5px] text-amber-800 leading-tight mt-0.5 font-medium">
-                    Gagal 5 kali berturut-turut. Tunggu hingga hitungan mundur selesai untuk mencoba lagi.
-                  </p>
-                </div>
-              </div>
-            )}
-
             {/* Modern Alert Banner */}
             {errorMessage && (
               <div className="mb-3 p-3 bg-gradient-to-r from-red-50 via-rose-50 to-orange-50 border border-red-200 text-red-900 rounded-xl flex items-start gap-2.5 shadow-xs transition-all duration-300 animate-in fade-in slide-in-from-top-2">
@@ -397,7 +330,7 @@ export default function LoginPage() {
                 <input
                   type="text"
                   suppressHydrationWarning
-                  disabled={isLoading || lockoutSeconds > 0}
+                  disabled={isLoading}
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);
@@ -412,7 +345,7 @@ export default function LoginPage() {
                       handleSubmit(e);
                     }
                   }}
-                  placeholder={lockoutSeconds > 0 ? "Akses login diblokir sementara..." : "Masukkan NIM atau Username portal..."}
+                  placeholder="Masukkan NIM atau Username portal..."
                   className={`w-full px-4 py-2.5 rounded-full border text-gray-800 placeholder-gray-400 text-xs outline-none transition-all shadow-2xs disabled:bg-gray-100 disabled:cursor-not-allowed ${
                     errorField === 'username' || errorField === 'all'
                       ? 'border-red-400 bg-red-50/20 ring-2 ring-red-200'
@@ -430,7 +363,7 @@ export default function LoginPage() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     suppressHydrationWarning
-                    disabled={isLoading || lockoutSeconds > 0}
+                    disabled={isLoading}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -445,7 +378,7 @@ export default function LoginPage() {
                         handleSubmit(e);
                       }
                     }}
-                    placeholder={lockoutSeconds > 0 ? "Terkunci sementara..." : "Masukkan password dengan benar !"}
+                    placeholder="Masukkan password dengan benar !"
                     className={`w-full px-4 py-2.5 pr-10 rounded-full border text-gray-800 placeholder-gray-400 text-xs outline-none transition-all shadow-2xs disabled:bg-gray-100 disabled:cursor-not-allowed ${
                       errorField === 'password' || errorField === 'all'
                         ? 'border-red-400 bg-red-50/20 ring-2 ring-red-200'
@@ -455,9 +388,8 @@ export default function LoginPage() {
                   <button
                     type="button"
                     suppressHydrationWarning
-                    disabled={lockoutSeconds > 0}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors cursor-pointer disabled:opacity-40"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -465,7 +397,7 @@ export default function LoginPage() {
               </div>
 
               {/* Interactive Slider Puzzle Captcha */}
-              <div className={`py-1 ${lockoutSeconds > 0 ? 'pointer-events-none opacity-40 select-none grayscale' : ''}`}>
+              <div className="py-1">
                 <SliderPuzzleCaptcha
                   onSuccess={() => {
                     setIsCaptchaVerified(true);
@@ -481,19 +413,10 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleSubmit}
                   suppressHydrationWarning
-                  disabled={isLoading || lockoutSeconds > 0}
+                  disabled={isLoading}
                   className="w-auto px-10 py-2.5 bg-[#0E4A3E] hover:bg-[#0a382f] text-white font-extrabold text-xs sm:text-sm rounded-full shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center justify-center gap-1.5"
                 >
-                  {isLoading ? (
-                    'Memproses...'
-                  ) : lockoutSeconds > 0 ? (
-                    <>
-                      <Lock className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Terblokir ({lockoutSeconds}s)</span>
-                    </>
-                  ) : (
-                    'Login'
-                  )}
+                  {isLoading ? 'Memproses...' : 'Login'}
                 </button>
               </div>
 
