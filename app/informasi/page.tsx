@@ -214,13 +214,13 @@ export default async function InformasiPage() {
                                 {/* Right Photo Frame */}
                                 <div className="lg:col-span-5">
                                     <div className="relative w-full aspect-[16/10] sm:aspect-[4/3] rounded-xl sm:rounded-2xl border-2 sm:border-4 border-white overflow-hidden shadow-xl bg-emerald-900/30">
-                                        <Image
+                                        <img
                                             src={infoTentang?.gambar || '/uinssc_delegates.jpg?v=2'}
                                             alt={infoTentang?.judul || 'Mahasiswa KKN Internasional UINSSC'}
-                                            fill
-                                            unoptimized
-                                            sizes="(max-width: 1024px) 100vw, 40vw"
-                                            className="object-cover"
+                                            onError={(e) => {
+                                                (e.currentTarget as HTMLImageElement).src = '/hero_bg.jpg';
+                                            }}
+                                            className="w-full h-full object-cover"
                                         />
                                     </div>
                                 </div>

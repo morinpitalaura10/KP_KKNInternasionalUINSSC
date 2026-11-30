@@ -37,44 +37,13 @@ export async function POST(req: NextRequest) {
     const ipIdentifier = `ip_${clientIp}`;
     const userIdentifier = `user_${cleanInput.toLowerCase()}`;
 
-    // Helper untuk mengecek status brute force
-    const ipLock = checkBruteForce(ipIdentifier);
-    const userLock = checkBruteForce(userIdentifier);
-    const isLockedPreCheck = ipLock.isLocked || userLock.isLocked;
-    const remainingSecondsPreCheck = Math.max(ipLock.remainingSeconds, userLock.remainingSeconds);
-    const currentAttemptsPreCheck = Math.max(ipLock.attempts, userLock.attempts);
-
-    // Helper untuk mencatat percobaan gagal dan mengembalikan response lockout
+    // Helper untuk mengembalikan respon login gagal tanpa mengunci user
     const handleLoginFailure = (field: 'username' | 'password' | 'all', errorDetail: string) => {
-      const ipResult = recordFailedAttempt(ipIdentifier);
-      const userResult = recordFailedAttempt(userIdentifier);
-      
-      const isLocked = ipResult.isLocked || userResult.isLocked;
-      const currentAttempts = Math.max(ipResult.attempts, userResult.attempts);
-      const remainingSeconds = Math.max(ipResult.remainingSeconds, userResult.remainingSeconds);
-      const attemptsLeft = Math.max(0, 5 - currentAttempts);
-
-      if (isLocked) {
-        return NextResponse.json(
-          {
-            success: false,
-            isLocked: true,
-            remainingSeconds: remainingSeconds,
-            attempts: currentAttempts,
-            field: 'all',
-            message: `Terlalu banyak percobaan login gagal (5 kali berturut-turut). Akun/perangkat Anda diblokir sementara selama ${remainingSeconds} detik demi keamanan.`,
-          },
-          { status: 429 }
-        );
-      }
-
       return NextResponse.json(
         {
           success: false,
           field,
-          attempts: currentAttempts,
-          attemptsLeft,
-          message: `${errorDetail} (Percobaan gagal ke-${currentAttempts} dari 5)`,
+          message: errorDetail,
         },
         { status: 401 }
       );
