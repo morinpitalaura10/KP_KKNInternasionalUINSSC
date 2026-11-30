@@ -156,7 +156,7 @@ export default function LoginPage() {
     }
 
     if (!isCaptchaVerified) {
-      triggerShake('Harap geser puzzle captcha untuk menyelesaikan verifikasi!', 'captcha');
+      triggerShake('Harap jawab hitungan verifikasi keamanan (captcha) terlebih dahulu!', 'captcha');
       return;
     }
 

@@ -1,450 +1,130 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { ShieldCheck, RefreshCw, CheckCircle2, XCircle, ArrowRight, RotateCcw } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ShieldCheck, RefreshCw, CheckCircle2 } from 'lucide-react';
 
 interface SliderPuzzleCaptchaProps {
   onSuccess: () => void;
   onReset?: () => void;
 }
 
-// Dimensi mungil & proporsional
-const CANVAS_WIDTH = 260;
-const CANVAS_HEIGHT = 100;
-const PIECE_SIZE = 34;
-const TAB_R = 6;
-const PADDING = 14; // Area batas untuk lekukan tab puzzle agar tidak terpotong
-const START_X = 12; // Posisi awal kepingan puzzle di kiri
-const TOLERANCE = 10; // Toleransi presisi pixel yang nyaman dan ramah
-
-const PUZZLE_IMAGES = [
-  '/thailand_kkn.jpg',
-  '/filipina_kkn.jpg',
-  '/hero_bg.jpg',
-  '/uinssc_delegates.jpg',
-];
-
 export default function SliderPuzzleCaptcha({
   onSuccess,
   onReset,
 }: SliderPuzzleCaptchaProps) {
-  const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pieceCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const dragStartRef = useRef<{ clientX: number; sliderX: number } | null>(null);
-  const loadTokenRef = useRef<number>(0);
+  const [num1, setNum1] = useState(5);
+  const [num2, setNum2] = useState(3);
+  const [operator, setOperator] = useState<'+' | '-'>('+');
+  const [userAnswer, setUserAnswer] = useState('');
+  const [isVerified, setIsVerified] = useState(false);
 
-  const [targetX, setTargetX] = useState<number>(140);
-  const [targetY, setTargetY] = useState<number>(30);
-  const [sliderX, setSliderX] = useState<number>(0);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [status, setStatus] = useState<'idle' | 'dragging' | 'success' | 'failed'>('idle');
-  const [currentImageIndex, setCurrentImageIndex] = useState<number>(0);
-  const [isLoadingImage, setIsLoadingImage] = useState<boolean>(true);
+  const generateCaptcha = useCallback(() => {
+    const isPlus = Math.random() > 0.3; // 70% penjumlahan, 30% pengurangan
+    const n1 = Math.floor(Math.random() * 12) + 2; // 2 - 13
+    const n2 = Math.floor(Math.random() * 9) + 1;  // 1 - 9
 
-  // Path bentuk kepingan puzzle (modern jigsaw dengan lekukan Bézier yang halus & proporsional)
-  const drawPuzzlePath = useCallback((ctx: CanvasRenderingContext2D, x: number, y: number) => {
-    const l = PIECE_SIZE;
-    const cr = 3;
-    const tw = 12;
-    const th = 6.5;
-    const midX = x + l / 2;
-    const midY = y + l / 2;
-
-    ctx.beginPath();
-    ctx.moveTo(x + cr, y);
-
-    // 1. SISI ATAS
-    ctx.lineTo(midX - tw / 2, y);
-    ctx.bezierCurveTo(
-      midX - tw / 3, y - th * 0.45,
-      midX - tw / 2.2, y - th,
-      midX, y - th
-    );
-    ctx.bezierCurveTo(
-      midX + tw / 2.2, y - th,
-      midX + tw / 3, y - th * 0.45,
-      midX + tw / 2, y
-    );
-    ctx.lineTo(x + l - cr, y);
-    ctx.arcTo(x + l, y, x + l, y + cr, cr);
-
-    // 2. SISI KANAN
-    ctx.lineTo(x + l, midY - tw / 2);
-    ctx.bezierCurveTo(
-      x + l + th * 0.45, midY - tw / 3,
-      x + l + th, midY - tw / 2.2,
-      x + l + th, midY
-    );
-    ctx.bezierCurveTo(
-      x + l + th, midY + tw / 2.2,
-      x + l + th * 0.45, midY + tw / 3,
-      x + l, midY + tw / 2
-    );
-    ctx.lineTo(x + l, y + l - cr);
-    ctx.arcTo(x + l, y + l, x + l - cr, y + l, cr);
-
-    // 3. SISI BAWAH
-    ctx.lineTo(x + cr, y + l);
-    ctx.arcTo(x, y + l, x, y + l - cr, cr);
-
-    // 4. SISI KIRI
-    ctx.lineTo(x, y + cr);
-    ctx.arcTo(x, y, x + cr, y, cr);
-
-    ctx.closePath();
-  }, []);
-
-  // Inisialisasi kanvas gambar dan potongan puzzle menggunakan foto asli
-  const initPuzzle = useCallback(() => {
-    const currentToken = ++loadTokenRef.current;
-    setIsLoadingImage(true);
-    setStatus('idle');
-    setSliderX(0);
-
-    const minX = 85;
-    const maxX = CANVAS_WIDTH - PIECE_SIZE - PADDING - 10;
-    const minY = PADDING + 4;
-    const maxY = CANVAS_HEIGHT - PIECE_SIZE - PADDING - 4;
-
-    const randX = Math.floor(Math.random() * (maxX - minX)) + minX;
-    const randY = Math.floor(Math.random() * (maxY - minY)) + minY;
-
-    setTargetX(randX);
-    setTargetY(randY);
-
-    const renderWithImage = (img: HTMLImageElement) => {
-      if (currentToken !== loadTokenRef.current) return;
-
-      const bgCanvas = bgCanvasRef.current;
-      const pieceCanvas = pieceCanvasRef.current;
-      if (!bgCanvas || !pieceCanvas) return;
-
-      const bgCtx = bgCanvas.getContext('2d');
-      const pieceCtx = pieceCanvas.getContext('2d');
-      if (!bgCtx || !pieceCtx) return;
-
-      // 1. Gambar foto asli secara tajam dan proporsional di kanvas
-      bgCtx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-      bgCtx.drawImage(img, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-      // 2. Siapkan kanvas kepingan puzzle
-      const pDim = PIECE_SIZE + PADDING * 2;
-      pieceCanvas.width = pDim;
-      pieceCanvas.height = pDim;
-
-      pieceCtx.clearRect(0, 0, pDim, pDim);
-      pieceCtx.save();
-      drawPuzzlePath(pieceCtx, PADDING, PADDING);
-      pieceCtx.clip();
-
-      // Ambil potongan foto langsung dari bgCanvas
-      pieceCtx.drawImage(
-        bgCanvas,
-        randX - PADDING,
-        randY - PADDING,
-        pDim,
-        pDim,
-        0,
-        0,
-        pDim,
-        pDim
-      );
-
-      // Beri garis tepi putih elegan pada kepingan puzzle
-      pieceCtx.lineWidth = 1.5;
-      pieceCtx.strokeStyle = '#ffffff';
-      pieceCtx.stroke();
-      pieceCtx.restore();
-
-      // 3. Buat lubang target gelap pada foto di bgCanvas
-      bgCtx.save();
-      drawPuzzlePath(bgCtx, randX, randY);
-      bgCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      bgCtx.fill();
-      bgCtx.lineWidth = 1.5;
-      bgCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-      bgCtx.stroke();
-      bgCtx.restore();
-
-      setIsLoadingImage(false);
-    };
-
-    const img = new Image();
-    // PENTING: Pasang listener sebelum assign src agar tidak terlewat jika di-cache
-    img.onload = () => {
-      renderWithImage(img);
-    };
-    img.onerror = () => {
-      setIsLoadingImage(false);
-    };
-    img.src = PUZZLE_IMAGES[currentImageIndex];
-
-    // Jika gambar sudah selesai di-load oleh browser sebelumnya (cache), langsung render seketika!
-    if (img.complete && img.naturalWidth > 0) {
-      renderWithImage(img);
+    if (isPlus) {
+      setNum1(n1);
+      setNum2(n2);
+      setOperator('+');
+    } else {
+      // Pastikan n1 >= n2 agar hasil pengurangan selalu positif
+      setNum1(Math.max(n1, n2));
+      setNum2(Math.min(n1, n2));
+      setOperator('-');
     }
-  }, [currentImageIndex, drawPuzzlePath]);
+
+    setUserAnswer('');
+    setIsVerified(false);
+    if (onReset) onReset();
+  }, [onReset]);
 
   useEffect(() => {
-    initPuzzle();
-  }, [initPuzzle]);
+    generateCaptcha();
+  }, [generateCaptcha]);
 
-  // Maksimum pergeseran slider
-  const maxSliderTravel = CANVAS_WIDTH - 30; // 30px adalah lebar tombol handle
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value.trim();
+    setUserAnswer(val);
 
-  const handleDragStart = (clientX: number) => {
-    if (status === 'success' || isLoadingImage) return;
-    setIsDragging(true);
-    setStatus('dragging');
-    dragStartRef.current = {
-      clientX,
-      sliderX,
-    };
-  };
-
-  const handleMove = useCallback(
-    (clientX: number) => {
-      if (!isDragging || !dragStartRef.current) return;
-      const deltaX = clientX - dragStartRef.current.clientX;
-      const newX = Math.max(0, Math.min(maxSliderTravel, dragStartRef.current.sliderX + deltaX));
-      setSliderX(newX);
-    },
-    [isDragging, maxSliderTravel]
-  );
-
-  const handleDragEnd = useCallback(() => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    dragStartRef.current = null;
-
-    // Posisi yang tepat kepingan puzzle berada di atas lubang
-    const exactMatchSliderX = targetX - START_X;
-    const diff = Math.abs(sliderX - exactMatchSliderX);
-
-    if (diff <= TOLERANCE) {
-      // BERHASIL: Kunci posisi kepingan tepat di atas lubang
-      setSliderX(exactMatchSliderX);
-      setStatus('success');
+    const correctAnswer = operator === '+' ? num1 + num2 : num1 - num2;
+    if (parseInt(val, 10) === correctAnswer) {
+      setIsVerified(true);
       onSuccess();
     } else {
-      // GAGAL: Beri animasi getar dan kembalikan ke awal
-      setStatus('failed');
-      setTimeout(() => {
-        setSliderX(0);
-        setStatus('idle');
-      }, 500);
+      if (isVerified) {
+        setIsVerified(false);
+        if (onReset) onReset();
+      }
     }
-  }, [isDragging, sliderX, targetX, onSuccess]);
-
-  // Global mouse & touch listeners
-  useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      if (isDragging) {
-        e.preventDefault();
-        handleMove(e.clientX);
-      }
-    };
-
-    const onMouseUp = () => {
-      if (isDragging) {
-        handleDragEnd();
-      }
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (isDragging && e.touches.length > 0) {
-        handleMove(e.touches[0].clientX);
-      }
-    };
-
-    const onTouchEnd = () => {
-      if (isDragging) {
-        handleDragEnd();
-      }
-    };
-
-    if (isDragging) {
-      window.addEventListener('mousemove', onMouseMove);
-      window.addEventListener('mouseup', onMouseUp);
-      window.addEventListener('touchmove', onTouchMove, { passive: true });
-      window.addEventListener('touchend', onTouchEnd);
-    }
-
-    return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-    };
-  }, [isDragging, handleMove, handleDragEnd]);
-
-  const handleRefresh = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setStatus('idle');
-    setSliderX(0);
-    setCurrentImageIndex((prev) => (prev + 1) % PUZZLE_IMAGES.length);
-    if (onReset) onReset();
   };
 
   return (
     <div
-      className={`w-full max-w-[276px] mx-auto rounded-xl border p-2 transition-colors select-none font-sans ${
-        status === 'success'
-          ? 'bg-emerald-50/80 border-emerald-400 shadow-2xs'
+      className={`w-full max-w-[320px] mx-auto rounded-xl border p-2.5 transition-all select-none font-sans ${
+        isVerified
+          ? 'bg-emerald-50/90 border-emerald-400 shadow-sm'
           : 'bg-slate-50 border-slate-200 shadow-xs'
       }`}
     >
-      {/* 1. Header Mungil (Tinggi tetap ~18px) */}
-      <div className="flex items-center justify-between pb-1 mb-1.5 border-b border-slate-200/80 text-[11px] font-bold text-slate-700">
+      {/* Header */}
+      <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-200/80 text-[11px] font-bold text-slate-700">
         <span className="flex items-center gap-1.5 text-[#0E4A3E]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#0E4A3E]" />
           Verifikasi Keamanan
         </span>
         <button
           type="button"
-          suppressHydrationWarning
-          onClick={handleRefresh}
-          title={status === 'success' ? 'Verifikasi Ulang' : 'Ganti Gambar Puzzle'}
-          className="text-slate-400 hover:text-slate-600 transition-colors p-0.5 rounded cursor-pointer"
+          onClick={generateCaptcha}
+          title="Ganti Soal Matematika"
+          className="text-slate-400 hover:text-[#0E4A3E] transition-colors p-1 rounded-md hover:bg-slate-200/60 cursor-pointer flex items-center gap-1 text-[10px]"
         >
-          {status === 'success' ? (
-            <RotateCcw className="w-3 h-3 text-emerald-700" />
-          ) : (
-            <RefreshCw className="w-3 h-3" />
-          )}
+          <RefreshCw className="w-3 h-3" />
+          Acak Soal
         </button>
       </div>
 
-      {/* 2. Area Kanvas Gambar Puzzle Mungil (Tinggi tepat 100px, lebar 260px) */}
-      <div className="relative w-[260px] h-[100px] mx-auto overflow-hidden bg-slate-800 rounded-lg shadow-inner">
-        {isLoadingImage && (
-          <div className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[9px] z-30 flex items-center pointer-events-none">
-            <RefreshCw className="w-2.5 h-2.5 animate-spin mr-1 text-emerald-400" />
-            Memuat...
-          </div>
-        )}
-
-        {/* Kanvas Gambar Utama */}
-        <canvas
-          ref={bgCanvasRef}
-          width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
-          className="w-full h-full block"
-        />
-
-        {/* Kepingan Puzzle yang Bergerak */}
-        <div
-          style={{
-            position: 'absolute',
-            top: `${targetY - PADDING}px`,
-            left: `${START_X + sliderX - PADDING}px`,
-            transition: isDragging ? 'none' : 'left 0.3s ease-out',
-            filter: 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75))',
-            pointerEvents: 'none',
-            zIndex: 20,
-          }}
-          className={status === 'failed' ? 'animate-bounce' : ''}
-        >
-          <canvas ref={pieceCanvasRef} />
+      {/* Math Input Box */}
+      <div className="flex items-center gap-2">
+        {/* Soal Matematika */}
+        <div className="bg-[#0E4A3E] text-white font-extrabold px-3 py-1.5 rounded-lg text-sm sm:text-base tracking-widest flex items-center justify-center min-w-[76px] shadow-inner font-mono select-none">
+          {num1} {operator} {num2} =
         </div>
 
-        {/* Status: Berhasil -> Tampilkan Overlay Centang Hijau Elegan tanpa mengubah ukuran */}
-        {status === 'success' && (
-          <div className="absolute inset-0 bg-emerald-950/40 backdrop-blur-[1px] flex flex-col items-center justify-center text-white z-30 animate-in fade-in duration-200">
-            <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-md mb-0.5 animate-in zoom-in-75">
-              <CheckCircle2 className="w-5 h-5 text-white" />
+        {/* Input Jawaban */}
+        <div className="relative flex-1">
+          <input
+            type="number"
+            inputMode="numeric"
+            value={userAnswer}
+            onChange={handleChange}
+            disabled={isVerified}
+            placeholder="Jawaban..."
+            className={`w-full py-1.5 px-3 text-xs sm:text-sm font-semibold rounded-lg border outline-none transition-all ${
+              isVerified
+                ? 'bg-emerald-100/70 border-emerald-500 text-emerald-900 font-bold'
+                : 'bg-white border-slate-300 focus:border-[#0E4A3E] focus:ring-1 focus:ring-[#0E4A3E] text-slate-800'
+            }`}
+          />
+          {isVerified && (
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center text-emerald-600 animate-in zoom-in-75 duration-150">
+              <CheckCircle2 className="w-4 h-4" />
             </div>
-            <p className="text-[11px] font-extrabold text-white drop-shadow-sm leading-tight">
-              Verifikasi Berhasil!
-            </p>
-            <span className="text-[9px] font-semibold text-emerald-200 leading-none">
-              Puzzle terpasang pas
-            </span>
-          </div>
-        )}
-
-        {/* Status: Gagal -> Notifikasi Singkat */}
-        {status === 'failed' && (
-          <div className="absolute inset-0 bg-red-950/70 flex items-center justify-center text-white text-[11px] font-bold gap-1 z-30 animate-pulse">
-            <XCircle className="w-4 h-4 text-red-400" />
-            Posisi belum pas, coba lagi!
-          </div>
-        )}
-
-        {/* Instruksi Awal */}
-        {status === 'idle' && !isLoadingImage && (
-          <div className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] px-2 py-0.5 rounded backdrop-blur-xs z-10 pointer-events-none">
-            Geser slider untuk melengkapi puzzle
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* 3. Slider Bar Track (Tinggi tepat 30px, lebar pas 260px) */}
-      <div
-        ref={trackRef}
-        className={`mt-2 relative w-[260px] mx-auto h-[30px] rounded-full overflow-hidden border flex items-center transition-all ${
-          status === 'success'
-            ? 'bg-emerald-100 border-emerald-300'
-            : 'bg-slate-200 border-slate-300'
-        }`}
-      >
-        {status === 'success' ? (
-          // Slider saat Berhasil
-          <div className="w-full flex items-center justify-between px-3 text-[10px] font-bold text-emerald-900">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              Terverifikasi
-            </span>
-            <span className="text-[9px] font-extrabold uppercase bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full">
-              PASSED
-            </span>
-          </div>
+      {/* Status Bawah */}
+      <div className="mt-1.5 flex items-center justify-between text-[10px]">
+        {isVerified ? (
+          <span className="text-emerald-700 font-semibold flex items-center gap-1">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+            Terverifikasi, silakan klik Login
+          </span>
         ) : (
-          // Slider saat Belum Berhasil (Bisa digeser)
-          <>
-            {/* Indikator Bar Pengisian */}
-            <div
-              className={`absolute left-0 top-0 bottom-0 transition-colors pointer-events-none ${
-                status === 'failed' ? 'bg-red-400/40' : 'bg-[#568E7D]/35'
-              }`}
-              style={{
-                width: `${sliderX + 20}px`,
-                transition: isDragging ? 'none' : 'width 0.3s ease-out',
-              }}
-            />
-
-            {/* Teks Instruksi */}
-            <div className="w-full text-center text-[10px] font-semibold text-slate-500 pointer-events-none pl-8 pr-2 truncate">
-              {status === 'dragging' ? 'Lepas di posisi puzzle' : 'Geser ke kanan'}
-            </div>
-
-            {/* Handle Tombol Geser */}
-            <div
-              onMouseDown={(e) => handleDragStart(e.clientX)}
-              onTouchStart={(e) => {
-                if (e.touches.length > 0) handleDragStart(e.touches[0].clientX);
-              }}
-              style={{
-                transform: `translateX(${sliderX}px)`,
-                transition: isDragging ? 'none' : 'transform 0.3s ease-out',
-              }}
-              className={`
-                absolute left-0 top-0 bottom-0 w-[30px] h-[30px] rounded-full flex items-center justify-center text-white shadow-sm cursor-grab active:cursor-grabbing transition-colors z-20
-                ${
-                  status === 'failed'
-                    ? 'bg-red-600'
-                    : 'bg-[#0E4A3E] hover:bg-[#165a4c]'
-                }
-              `}
-            >
-              {status === 'failed' ? (
-                <XCircle className="w-3.5 h-3.5" />
-              ) : (
-                <ArrowRight className="w-3.5 h-3.5" />
-              )}
-            </div>
-          </>
+          <span className="text-slate-500 font-normal">
+            Hitung hasil penjumlahan di atas
+          </span>
         )}
       </div>
     </div>
