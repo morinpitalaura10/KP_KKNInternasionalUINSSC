@@ -13,9 +13,28 @@ interface NegaraItem {
   isActiveInCurrentPeriode: boolean;
 }
 
+const DEFAULT_ITEMS: NegaraItem[] = [
+  {
+    id_negara: 1,
+    nama_negara: 'Malaysia',
+    status: true,
+    foto: '/hero_bg.jpg',
+    deskripsi: 'Program pengabdian dan kemitraan kolaboratif mahasiswa UINSSC di negara Malaysia.',
+    isActiveInCurrentPeriode: true,
+  },
+  {
+    id_negara: 2,
+    nama_negara: 'Thailand',
+    status: true,
+    foto: '/thailand_kkn.jpg',
+    deskripsi: 'Program pengabdian dan kemitraan kolaboratif mahasiswa UINSSC di negara Thailand.',
+    isActiveInCurrentPeriode: true,
+  },
+];
+
 export default function CardFotoKegiatan() {
-  const [items, setItems] = useState<NegaraItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [items, setItems] = useState<NegaraItem[]>(DEFAULT_ITEMS);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     async function loadData() {

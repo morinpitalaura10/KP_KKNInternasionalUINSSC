@@ -29,25 +29,20 @@ export async function GET(req: NextRequest) {
       where.status = false;
     }
 
-    const [negaraList, rawExtras] = await Promise.all([
-      prisma.negara.findMany({
-        where,
-        include: {
-          periode_negara: {
-            include: {
-              periode: true,
-              _count: {
-                select: { pendaftaran: true },
-              },
+    const negaraList = await prisma.negara.findMany({
+      where,
+      include: {
+        periode_negara: {
+          include: {
+            periode: true,
+            _count: {
+              select: { pendaftaran: true },
             },
           },
         },
-        orderBy: { id_negara: 'asc' },
-      }),
-      prisma.$queryRawUnsafe<any[]>('SELECT id_negara, foto, deskripsi FROM negara').catch(() => []),
-    ]);
-
-    const extraMap = new Map((rawExtras || []).map((e) => [e.id_negara, e]));
+      },
+      orderBy: { id_negara: 'asc' },
+    });
 
     const data = negaraList.map((n) => {
       const activePeriodLink = activePeriode
@@ -59,14 +54,12 @@ export async function GET(req: NextRequest) {
         0
       );
 
-      const extra = extraMap.get(n.id_negara);
-
       return {
         id_negara: n.id_negara,
         nama_negara: n.nama_negara,
         status: n.status,
-        foto: extra?.foto || (n as any).foto || (n.nama_negara.toLowerCase().includes('thailand') ? '/thailand_kkn.jpg' : '/hero_bg.jpg'),
-        deskripsi: extra?.deskripsi || (n as any).deskripsi || '',
+        foto: n.foto || (n.nama_negara.toLowerCase().includes('thailand') ? '/thailand_kkn.jpg' : '/hero_bg.jpg'),
+        deskripsi: n.deskripsi || '',
         isActiveInCurrentPeriode: Boolean(n.status) && activePeriodLink ? Boolean(activePeriodLink.status) : false,
         id_periode_negara: activePeriodLink ? activePeriodLink.id_periode_negara : null,
         totalPeriode: n.periode_negara.length,
