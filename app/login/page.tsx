@@ -110,8 +110,10 @@ export default function LoginPage() {
   }, []);
 
   // Submit Handler connected to MySQL via API Route
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent | React.MouseEvent | React.KeyboardEvent) => {
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
     setErrorMessage('');
     setErrorField('');
     setSuccessUser(null);
@@ -192,7 +194,7 @@ export default function LoginPage() {
           document.cookie = `user_session=${encodeURIComponent(JSON.stringify(data.user))}; path=/; max-age=86400; SameSite=Lax`;
         }
 
-        // Redirect after short delay with replace to avoid history stacking
+        // Redirect quickly to dashboard
         setTimeout(() => {
           if (data.user?.role === 'mahasiswa') {
             window.location.replace('/mahasiswa');
@@ -201,7 +203,7 @@ export default function LoginPage() {
           } else if (data.user?.role === 'admin') {
             window.location.replace('/admin');
           }
-        }, 1200);
+        }, 400);
       } else {
         setIsLoading(false);
         const targetField = (data.field as any) || (res.status === 403 ? 'inactive' : 'all');
@@ -372,7 +374,15 @@ export default function LoginPage() {
             )}
 
             {/* Form */}
-            <form onSubmit={handleSubmit} suppressHydrationWarning className={`space-y-3.5 max-w-sm mx-auto w-full transition-all ${isShaking ? 'animate-shake' : ''}`}>
+            <form
+              action="javascript:void(0);"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSubmit(e);
+              }}
+              suppressHydrationWarning
+              className={`space-y-3.5 max-w-sm mx-auto w-full transition-all ${isShaking ? 'animate-shake' : ''}`}
+            >
               
               {/* Field 1: Username / NIM */}
               <div>
@@ -394,6 +404,12 @@ export default function LoginPage() {
                     if (errorField === 'username' || errorField === 'all') {
                       setErrorField('');
                       setErrorMessage('');
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSubmit(e);
                     }
                   }}
                   placeholder={lockoutSeconds > 0 ? "Akses login diblokir sementara..." : "Masukkan NIM atau Username portal..."}
@@ -421,6 +437,12 @@ export default function LoginPage() {
                       if (errorField === 'password' || errorField === 'all') {
                         setErrorField('');
                         setErrorMessage('');
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSubmit(e);
                       }
                     }}
                     placeholder={lockoutSeconds > 0 ? "Terkunci sementara..." : "Masukkan password dengan benar !"}
@@ -456,7 +478,8 @@ export default function LoginPage() {
               {/* Submit Button */}
               <div className="pt-2 text-center">
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={handleSubmit}
                   suppressHydrationWarning
                   disabled={isLoading || lockoutSeconds > 0}
                   className="w-auto px-10 py-2.5 bg-[#0E4A3E] hover:bg-[#0a382f] text-white font-extrabold text-xs sm:text-sm rounded-full shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center justify-center gap-1.5"

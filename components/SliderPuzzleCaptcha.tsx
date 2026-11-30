@@ -107,6 +107,11 @@ export default function SliderPuzzleCaptcha({
             pattern="[0-9]*"
             value={userAnswer}
             onChange={handleChange}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+              }
+            }}
             placeholder="Jawaban..."
             className={`w-full py-1.5 px-3 text-xs sm:text-sm font-semibold rounded-lg border outline-none transition-all ${
               isVerified
