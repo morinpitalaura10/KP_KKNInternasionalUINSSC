@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
+import { toLocalDateStr } from '@/lib/timelineGuard';
 
 export async function GET(req: NextRequest) {
   try {
@@ -97,7 +98,7 @@ export async function GET(req: NextRequest) {
       : [];
 
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = toLocalDateStr(now);
 
     const getStageTimeline = (type: string) => {
       if (!timelines || timelines.length === 0) return null;
@@ -137,7 +138,7 @@ export async function GET(req: NextRequest) {
       }
       const t = getStageTimeline(type);
       if (!t) return false;
-      const startStr = new Date(t.tanggal_mulai).toISOString().split('T')[0];
+      const startStr = toLocalDateStr(t.tanggal_mulai);
       return todayStr >= startStr;
     };
 

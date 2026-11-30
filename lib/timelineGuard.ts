@@ -10,6 +10,17 @@ export interface TimelineStageCheck {
   message?: string;
 }
 
+export function toLocalDateStr(date: Date | string): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (!d || isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
 /**
  * Cek apakah tahapan tertentu pada suatu periode sedang aktif/buka berdasarkan tanggal hari ini.
  * Jenis tahapan:
@@ -64,10 +75,10 @@ export async function checkTimelineWindow(
     }
 
     const now = new Date();
-    // Normalisasi perbandingan tanggal berdasarkan hari (YYYY-MM-DD lokal)
-    const todayStr = now.toISOString().split('T')[0];
-    const startStr = new Date(matched.tanggal_mulai).toISOString().split('T')[0];
-    const endStr = new Date(matched.tanggal_selesai).toISOString().split('T')[0];
+    // Normalisasi perbandingan tanggal berdasarkan hari WIB (Asia/Jakarta)
+    const todayStr = toLocalDateStr(now);
+    const startStr = toLocalDateStr(matched.tanggal_mulai);
+    const endStr = toLocalDateStr(matched.tanggal_selesai);
 
     const options: Intl.DateTimeFormatOptions = {
       day: '2-digit',
