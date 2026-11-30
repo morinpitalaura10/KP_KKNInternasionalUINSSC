@@ -61,6 +61,9 @@ export default function LoginPage() {
   // Selalu bersihkan sesi jika berada di halaman login & kunci history agar panah (->) abu-abu
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
+      if (window.location.href.endsWith('?')) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
       localStorage.removeItem('login_lockout_until');
       // 1. Bersihkan sesi lama agar tidak bisa ditembus lewat panah browser
       localStorage.removeItem('currentUser');
@@ -306,14 +309,8 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Form */}
-            <form
-              action="javascript:void(0);"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSubmit(e);
-              }}
-              suppressHydrationWarning
+            {/* Form Container (No form tag to prevent React 19 action warnings and native page reload) */}
+            <div
               className={`space-y-3.5 max-w-sm mx-auto w-full transition-all ${isShaking ? 'animate-shake' : ''}`}
             >
               
@@ -404,6 +401,7 @@ export default function LoginPage() {
                     setErrorMessage('');
                   }}
                   onReset={() => setIsCaptchaVerified(false)}
+                  onEnter={() => handleSubmit()}
                 />
               </div>
 
@@ -430,7 +428,7 @@ export default function LoginPage() {
                   <span>Kembali ke Beranda</span>
                 </Link>
               </div>
-            </form>
+            </div>
 
             {/* Bottom Info Box */}
             <div className="mt-4 border border-gray-200 rounded-xl py-2.5 px-3.5 text-center max-w-sm mx-auto bg-gray-50/60">

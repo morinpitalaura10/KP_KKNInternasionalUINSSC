@@ -6,11 +6,13 @@ import { ShieldCheck, RefreshCw, CheckCircle2 } from 'lucide-react';
 interface SliderPuzzleCaptchaProps {
   onSuccess: () => void;
   onReset?: () => void;
+  onEnter?: () => void;
 }
 
 export default function SliderPuzzleCaptcha({
   onSuccess,
   onReset,
+  onEnter,
 }: SliderPuzzleCaptchaProps) {
   const [num1, setNum1] = useState(6);
   const [num2, setNum2] = useState(4);
@@ -110,6 +112,7 @@ export default function SliderPuzzleCaptcha({
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
+                if (onEnter) onEnter();
               }
             }}
             placeholder="Jawaban..."
