@@ -21,22 +21,8 @@ export default function Header() {
   const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<{ role?: string; nama?: string } | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem('currentUser');
-        if (stored) {
-          setCurrentUser(JSON.parse(stored));
-        }
-      } catch {
-        // ignore
-      }
-    }
-  }, [pathname]);
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -249,27 +235,12 @@ export default function Header() {
 
         {/* Right: Login Button (Desktop) & Hamburger (Mobile) */}
         <div className="flex items-center gap-2 shrink-0 ml-1 lg:ml-2">
-          {currentUser ? (
-            <Link
-              href={
-                currentUser.role === 'admin'
-                  ? '/admin'
-                  : currentUser.role === 'staff'
-                  ? '/staff'
-                  : '/mahasiswa'
-              }
-              className="hidden md:inline-flex bg-[#0E4A3E] hover:bg-[#09352c] text-white border border-white/40 px-3.5 lg:px-5 py-1.5 rounded-full font-bold text-xs lg:text-sm shadow-sm transition-all hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
-            >
-              Dashboard Portal
-            </Link>
-          ) : (
-            <Link
-              href="/login"
-              className="hidden md:inline-flex bg-[#0E4A3E] hover:bg-[#09352c] text-white border border-white/40 px-3.5 lg:px-5 py-1.5 rounded-full font-bold text-xs lg:text-sm shadow-sm transition-all hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
-            >
-              Login
-            </Link>
-          )}
+          <Link
+            href="/login"
+            className="hidden md:inline-flex bg-[#0E4A3E] hover:bg-[#09352c] text-white border border-white/40 px-3.5 lg:px-5 py-1.5 rounded-full font-bold text-xs lg:text-sm shadow-sm transition-all hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
+          >
+            Login
+          </Link>
 
           {/* Mobile Menu Button - 44x44 touch target dengan visual button border & feedback sentuhan instan */}
           <button
@@ -335,33 +306,16 @@ export default function Header() {
             })}
           </div>
 
-          {/* Login / Dashboard Button CTA */}
+          {/* Login Button CTA */}
           <div className="pt-3 mt-2 border-t border-slate-100">
-            {currentUser ? (
-              <Link
-                href={
-                  currentUser.role === 'admin'
-                    ? '/admin'
-                    : currentUser.role === 'staff'
-                    ? '/staff'
-                    : '/mahasiswa'
-                }
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-3.5 px-4 rounded-2xl bg-[#0E4A3E] hover:bg-[#08362d] text-white font-black text-sm tracking-wider uppercase shadow-lg shadow-[#0E4A3E]/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-              >
-                <LogIn className="w-4 h-4 stroke-[2.5]" />
-                <span>Buka Dashboard ({currentUser.role || 'Portal'})</span>
-              </Link>
-            ) : (
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-3.5 px-4 rounded-2xl bg-[#0E4A3E] hover:bg-[#08362d] text-white font-black text-sm tracking-wider uppercase shadow-lg shadow-[#0E4A3E]/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-              >
-                <LogIn className="w-4 h-4 stroke-[2.5]" />
-                <span>Login ke Portal KKN</span>
-              </Link>
-            )}
+            <Link
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full py-3.5 px-4 rounded-2xl bg-[#0E4A3E] hover:bg-[#08362d] text-white font-black text-sm tracking-wider uppercase shadow-lg shadow-[#0E4A3E]/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            >
+              <LogIn className="w-4 h-4 stroke-[2.5]" />
+              <span>Login ke Portal KKN</span>
+            </Link>
           </div>
         </div>
       )}
