@@ -141,6 +141,11 @@ export default function LoginPage() {
       return;
     }
 
+    if (/[A-Z]/.test(username)) {
+      triggerShake('Username / NIM tidak boleh menggunakan huruf kapital!', 'username');
+      return;
+    }
+
     if (!password.trim()) {
       triggerShake('Password tidak boleh kosong!', 'password');
       return;

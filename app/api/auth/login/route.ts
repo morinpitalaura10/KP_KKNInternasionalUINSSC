@@ -24,6 +24,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Tolak username huruf kapital (case-sensitive, wajib huruf kecil / angka)
+    if (/[A-Z]/.test(String(username))) {
+      return NextResponse.json(
+        { success: false, field: 'username', message: 'Username / NIM tidak boleh menggunakan huruf kapital!' },
+        { status: 400 }
+      );
+    }
+
     if (String(password) !== String(password).trim()) {
       return NextResponse.json(
         { success: false, field: 'password', message: 'Password tidak boleh diawali atau diakhiri spasi!' },
