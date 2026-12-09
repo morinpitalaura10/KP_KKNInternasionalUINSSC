@@ -158,7 +158,7 @@ export default function MahasiswaStatusView({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               {!data.hasPendaftaran || data.statusPendaftaran === 'Draft' ? (
                 <Link
                   href="/mahasiswa/form_pendaftaran"
@@ -169,15 +169,26 @@ export default function MahasiswaStatusView({
                     ? 'Lanjutkan & Kirim Formulir'
                     : 'Isi Formulir Pendaftaran'}
                 </Link>
-              ) : data.statusPendaftaran === 'Lolos' ? (
-                <Link
-                  href="/mahasiswa/hasil_seleksi"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0E4A3E] hover:bg-[#08362d] text-white text-xs font-bold rounded-xl shadow-xs transition-all transform hover:-translate-y-0.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  Cetak SK Kelulusan (PDF)
-                </Link>
-              ) : null}
+              ) : (
+                <>
+                  <Link
+                    href="/mahasiswa/cetak_bukti"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-emerald-50 text-[#0E4A3E] border-2 border-[#0E4A3E] text-xs font-bold rounded-xl shadow-xs transition-all transform hover:-translate-y-0.5 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Cetak Bukti Pendaftaran (PDF)
+                  </Link>
+                  {data.statusPendaftaran === 'Lolos' && (
+                    <Link
+                      href="/mahasiswa/hasil_seleksi"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0E4A3E] hover:bg-[#08362d] text-white text-xs font-bold rounded-xl shadow-xs transition-all transform hover:-translate-y-0.5 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      Cetak SK Kelulusan (PDF)
+                    </Link>
+                  )}
+                </>
+              )}
             </div>
           </div>
 

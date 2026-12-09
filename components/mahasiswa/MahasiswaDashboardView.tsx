@@ -240,6 +240,28 @@ export default function MahasiswaDashboardView({
             </div>
           </div>
 
+          {dashData.hasPendaftaran && dashData.statusPendaftaran && dashData.statusPendaftaran !== 'Draft' && dashData.statusPendaftaran !== 'Belum Mendaftar' && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-gradient-to-r from-[#EAF5F0] to-white border border-[#9ed4c0] rounded-2xl p-4 sm:p-5 shadow-xs gap-3">
+              <div className="space-y-0.5">
+                <h3 className="text-xs sm:text-sm font-extrabold text-[#0E4A3E]">
+                  Surat Bukti Pendaftaran KKN Internasional
+                </h3>
+                <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed">
+                  Pendaftaran Anda sudah tercatat di sistem. Cetak atau unduh surat bukti pendaftaran resmi sebagai tanda keikutsertaan seleksi.
+                </p>
+              </div>
+              <div className="shrink-0">
+                <Link
+                  href="/mahasiswa/cetak_bukti"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0E4A3E] hover:bg-[#08362d] text-white rounded-xl text-xs font-bold shadow-xs transition-all w-full sm:w-auto"
+                >
+                  <Printer className="w-4 h-4 text-[#C0E6D8]" />
+                  <span>Cetak Bukti Pendaftaran (PDF)</span>
+                </Link>
+              </div>
+            </div>
+          )}
+
           {dashData.statusSeleksi === 'Lolos' && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-gradient-to-r from-[#0E4A3E] to-[#156050] rounded-2xl p-4 sm:p-6 text-white shadow-sm gap-4">
               <div className="space-y-1">

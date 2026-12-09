@@ -2,6 +2,59 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkTimelineWindow } from '@/lib/timelineGuard';
 
+// Pastikan mahasiswa yang seluruh berkasnya telah tervalidasi otomatis masuk ke daftar wawancara
+async function ensureWawancaraRecord(pendaftaranId: number, staffId: number) {
+  try {
+    const existingWawancara = await prisma.wawancara.findFirst({
+      where: { id_pendaftaran: pendaftaranId },
+    });
+    if (existingWawancara) return existingWawancara;
+
+    const pendaftaran = await prisma.pendaftaran.findUnique({
+      where: { id_pendaftaran: pendaftaranId },
+      select: { id_periode: true },
+    });
+
+    let jadwalWawancara = new Date();
+    if (pendaftaran?.id_periode) {
+      const timelineWawancara = await prisma.timeline.findFirst({
+        where: {
+          id_periode: pendaftaran.id_periode,
+          OR: [
+            { nama_tahapan: { contains: 'Wawancara' } },
+            { nama_tahapan: { contains: 'Interview' } },
+          ],
+        },
+        orderBy: { urutan: 'asc' },
+      });
+      if (timelineWawancara?.tanggal_mulai) {
+        jadwalWawancara = new Date(timelineWawancara.tanggal_mulai);
+      }
+    }
+
+    let validStaffId = staffId;
+    const staffExists = await prisma.staff.findUnique({ where: { id_staff: validStaffId } });
+    if (!staffExists) {
+      const fallbackStaff = await prisma.staff.findFirst({ orderBy: { id_staff: 'asc' } });
+      if (!fallbackStaff) return null;
+      validStaffId = fallbackStaff.id_staff;
+    }
+
+    return await prisma.wawancara.create({
+      data: {
+        id_pendaftaran: pendaftaranId,
+        id_staff: validStaffId,
+        tanggal_wawancara: jadwalWawancara,
+        status: 'Terjadwal',
+        catatan: '',
+      },
+    });
+  } catch (err) {
+    console.error('Gagal membuat record wawancara otomatis:', err);
+    return null;
+  }
+}
+
 // Helper to map single document item (flat mode)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapDokumenItem(d: any) {
@@ -446,6 +499,10 @@ export async function PUT(req: NextRequest) {
         data: { status_pendaftaran: newPendaftaranStatus },
       });
 
+      if (allValid) {
+        await ensureWawancaraRecord(pendaftaranId, effectiveStaffId);
+      }
+
       return NextResponse.json({
         success: true,
         message: allValid
@@ -526,6 +583,7 @@ export async function PUT(req: NextRequest) {
         where: { id_pendaftaran: existingDoc.id_pendaftaran },
         data: { status_pendaftaran: 'Verifikasi_Dokumen' },
       });
+      await ensureWawancaraRecord(existingDoc.id_pendaftaran, effectiveStaffId);
     } else if (hasRevisi) {
       await prisma.pendaftaran.update({
         where: { id_pendaftaran: existingDoc.id_pendaftaran },

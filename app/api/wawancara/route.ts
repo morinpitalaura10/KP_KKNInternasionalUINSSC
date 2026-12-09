@@ -2,6 +2,79 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkTimelineWindow } from '@/lib/timelineGuard';
 
+// Auto-sync: pastikan semua pendaftaran yang berkasnya sudah tervalidasi otomatis memiliki baris wawancara
+async function syncValidatedPendaftaranToWawancara(periodeId?: number | null) {
+  try {
+    const defaultStaff = await prisma.staff.findFirst({ orderBy: { id_staff: 'asc' } });
+    if (!defaultStaff) return;
+
+    // Cari pendaftaran non-Draft yang belum punya record wawancara
+    const candidates = await prisma.pendaftaran.findMany({
+      where: {
+        ...(periodeId ? { id_periode: periodeId } : {}),
+        status_pendaftaran: { not: 'Draft' },
+        wawancara: { none: {} },
+      },
+      include: {
+        dokumen_pendaftaran: { select: { status: true } },
+      },
+    });
+
+    const eligible = candidates.filter((p) => {
+      if (
+        p.status_pendaftaran === 'Verifikasi_Dokumen' ||
+        p.status_pendaftaran === 'Wawancara' ||
+        p.status_pendaftaran === 'Lolos' ||
+        p.status_pendaftaran === 'Tidak_Lolos'
+      ) {
+        return true;
+      }
+      // Juga tangkap kasus ketika seluruh dokumen sudah Valid meskipun status_pendaftaran belum ter-update
+      return (
+        p.dokumen_pendaftaran.length > 0 &&
+        p.dokumen_pendaftaran.every((d) => d.status === 'Valid')
+      );
+    });
+
+    if (eligible.length === 0) return;
+
+    // Cache tanggal mulai wawancara per periode
+    const periodeIds = Array.from(new Set(eligible.map((e) => e.id_periode)));
+    const timelines = await prisma.timeline.findMany({
+      where: {
+        id_periode: { in: periodeIds },
+        OR: [
+          { nama_tahapan: { contains: 'Wawancara' } },
+          { nama_tahapan: { contains: 'Interview' } },
+        ],
+      },
+      orderBy: { urutan: 'asc' },
+    });
+
+    const tanggalByPeriode = new Map<number, Date>();
+    for (const t of timelines) {
+      if (!tanggalByPeriode.has(t.id_periode) && t.tanggal_mulai) {
+        tanggalByPeriode.set(t.id_periode, new Date(t.tanggal_mulai));
+      }
+    }
+
+    const now = new Date();
+    for (const p of eligible) {
+      await prisma.wawancara.create({
+        data: {
+          id_pendaftaran: p.id_pendaftaran,
+          id_staff: defaultStaff.id_staff,
+          tanggal_wawancara: tanggalByPeriode.get(p.id_periode) || now,
+          status: 'Terjadwal',
+          catatan: '',
+        },
+      });
+    }
+  } catch (err) {
+    console.error('Error auto-syncing validated pendaftaran to wawancara:', err);
+  }
+}
+
 // Helper to map wawancara data to clean JSON response
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapWawancaraItem(w: any) {
@@ -101,6 +174,16 @@ export async function GET(req: NextRequest) {
     const where: any = {};
 
     const activePeriode = await prisma.periode.findFirst({ where: { status: 'Aktif' } });
+
+    // Auto-sync pendaftaran yang berkasnya sudah valid agar langsung muncul di daftar wawancara Staff & Admin
+    const syncPeriodeId = activeOnly
+      ? activePeriode?.id_periode ?? null
+      : idPeriode && idPeriode !== 'all'
+      ? parseInt(idPeriode, 10)
+      : idPeriode === 'all'
+      ? null
+      : activePeriode?.id_periode ?? null;
+    await syncValidatedPendaftaranToWawancara(syncPeriodeId);
 
     // Periode filter
     if (activeOnly) {
@@ -350,6 +433,14 @@ export async function PUT(req: NextRequest) {
         },
       },
     });
+
+    // Jika nilai wawancara sudah disimpan dan status pendaftaran masih Verifikasi_Dokumen, maju ke Wawancara
+    if (updateData.status === 'Selesai' && existing.pendaftaran?.status_pendaftaran === 'Verifikasi_Dokumen') {
+      await prisma.pendaftaran.update({
+        where: { id_pendaftaran: existing.id_pendaftaran },
+        data: { status_pendaftaran: 'Wawancara' },
+      });
+    }
 
     return NextResponse.json({
       success: true,

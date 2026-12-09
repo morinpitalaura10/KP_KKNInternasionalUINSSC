@@ -18,6 +18,16 @@ const nextConfig: NextConfig = {
     'kkn.103.140.22.112.nip.io',
     '*.nip.io',
   ],
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/uploads/:path*',
+          destination: '/api/uploads/:path*',
+        },
+      ],
+    };
+  },
 };
 
 export default nextConfig;
