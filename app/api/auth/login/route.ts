@@ -237,11 +237,12 @@ export async function POST(req: NextRequest) {
 
     // Jika akun ditemukan di database lokal dan password cocok
     if (localUser) {
-      // PERIKSA STATUS AKTIF AKUN: Cegah login jika user atau staff berstatus nonaktif
+      // PERIKSA STATUS AKTIF AKUN: Cegah login jika akun admin atau staff berstatus nonaktif
+      // (Mahasiswa nonaktif tetap boleh login untuk melihat portal, namun dilarang mengirim pendaftaran di formulir)
       const isUserActive = localUser.status === true;
       const isStaffActive = localUser.staff ? localUser.staff.status === true : true;
 
-      if (!isUserActive || !isStaffActive) {
+      if (localUser.role !== 'mahasiswa' && (!isUserActive || !isStaffActive)) {
         return NextResponse.json(
           {
             success: false,

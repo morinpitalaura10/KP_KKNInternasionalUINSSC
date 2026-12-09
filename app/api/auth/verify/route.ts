@@ -65,8 +65,9 @@ export async function GET(req: NextRequest) {
       return response;
     }
 
-    // Jika akun dinonaktifkan
-    if (!user.status) {
+    // Jika akun admin/staff dinonaktifkan, keluarkan dari sesi
+    // (Mahasiswa nonaktif tetap boleh membuka portal untuk melihat status, namun diblokir saat mengirim pendaftaran)
+    if (!user.status && user.role !== 'mahasiswa') {
       const response = NextResponse.json(
         {
           valid: false,
