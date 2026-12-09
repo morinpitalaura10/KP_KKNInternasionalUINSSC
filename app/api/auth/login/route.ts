@@ -37,13 +37,51 @@ export async function POST(req: NextRequest) {
     const ipIdentifier = `ip_${clientIp}`;
     const userIdentifier = `user_${cleanInput.toLowerCase()}`;
 
-    // Helper untuk mengembalikan respon login gagal tanpa mengunci user
+    // Periksa apakah akun/IP sedang dalam masa blokir sementara (Brute-Force Protection)
+    const userLock = checkBruteForce(userIdentifier);
+    const ipLock = checkBruteForce(ipIdentifier);
+    if (userLock.isLocked || ipLock.isLocked) {
+      const waitSec = Math.max(userLock.remainingSeconds, ipLock.remainingSeconds);
+      return NextResponse.json(
+        {
+          success: false,
+          locked: true,
+          remainingSeconds: waitSec,
+          message: `Akses login Anda diblokir sementara selama ${waitSec} detik karena terlalu banyak percobaan gagal.`,
+        },
+        { status: 429 }
+      );
+    }
+
+    // Helper untuk mencatat kegagalan login & mengunci sementara 30 detik jika gagal 5x berturut-turut
     const handleLoginFailure = (field: 'username' | 'password' | 'all', errorDetail: string) => {
+      const userAttempt = recordFailedAttempt(userIdentifier);
+      const ipAttempt = recordFailedAttempt(ipIdentifier);
+
+      if (userAttempt.isLocked || ipAttempt.isLocked) {
+        const waitSec = Math.max(userAttempt.remainingSeconds, ipAttempt.remainingSeconds, 30);
+        return NextResponse.json(
+          {
+            success: false,
+            locked: true,
+            remainingSeconds: waitSec,
+            attempts: userAttempt.attempts,
+            message: `Terlalu banyak percobaan login gagal (5x berturut-turut). Akses diblokir sementara selama ${waitSec} detik!`,
+          },
+          { status: 429 }
+        );
+      }
+
+      const currentAttempts = Math.max(userAttempt.attempts, ipAttempt.attempts);
+      const currentLeft = Math.min(userAttempt.attemptsLeft, ipAttempt.attemptsLeft);
+
       return NextResponse.json(
         {
           success: false,
           field,
-          message: errorDetail,
+          attempts: currentAttempts,
+          attemptsLeft: currentLeft,
+          message: `${errorDetail} (Percobaan gagal ke-${currentAttempts} dari 5)`,
         },
         { status: 401 }
       );
@@ -314,21 +352,31 @@ export async function POST(req: NextRequest) {
       return handleLoginFailure('password', 'Password yang Anda masukkan salah. Silakan periksa kembali!');
     }
 
-    // 4. Jika gagal di kedua tempat
-    let errorDetail = 'Username atau NIM tidak ditemukan dalam sistem maupun portal kampus!';
+    // 4. Jika tidak ada di database lokal dan gagal di Bridge API
+    let errorDetail = 'Username atau NIM tidak terdaftar dalam sistem maupun portal kampus!';
     let errorField: 'username' | 'password' | 'all' = 'username';
 
     if (bridgeAuth.message) {
       const lowerBridge = bridgeAuth.message.toLowerCase();
-      if (lowerBridge.includes('password') || lowerBridge.includes('kata sandi')) {
+      const mentionsUserOrGeneric =
+        lowerBridge.includes('username') ||
+        lowerBridge.includes('user') ||
+        lowerBridge.includes('email') ||
+        lowerBridge.includes('nim') ||
+        lowerBridge.includes('akun') ||
+        lowerBridge.includes('tidak terdaftar') ||
+        lowerBridge.includes('tidak ditemukan') ||
+        lowerBridge.includes('not found');
+      const mentionsPasswordOnly =
+        (lowerBridge.includes('password') || lowerBridge.includes('kata sandi')) &&
+        !mentionsUserOrGeneric;
+
+      if (mentionsPasswordOnly) {
         errorDetail = 'Password yang Anda masukkan tidak sesuai dengan akun portal kampus!';
         errorField = 'password';
-      } else if (lowerBridge.includes('tidak terdaftar') || lowerBridge.includes('not found') || lowerBridge.includes('tidak ditemukan')) {
-        errorDetail = 'Username atau NIM tidak terdaftar di sistem portal kampus!';
-        errorField = 'username';
       } else {
-        errorDetail = `Kredensial tidak valid (${bridgeAuth.message})`;
-        errorField = 'all';
+        errorDetail = 'Username atau NIM tidak terdaftar dalam sistem maupun portal kampus!';
+        errorField = 'username';
       }
     }
 
