@@ -553,13 +553,36 @@ export default function FormPendaftaranPage() {
   };
 
   const handleNextStep = () => {
+    const scrollToTop = () => {
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
     if (!isHasilPublished && isUploadWindowOpen) {
       if (activeStep === 0) {
+        if (!formData.no_hp.trim()) {
+          setStatusMessage({
+            type: 'error',
+            text: 'Nomor WhatsApp / HP aktif wajib diisi!',
+          });
+          scrollToTop();
+          return;
+        }
+        if (!formData.tempat_lahir.trim()) {
+          setStatusMessage({
+            type: 'error',
+            text: 'Tempat lahir wajib diisi!',
+          });
+          scrollToTop();
+          return;
+        }
         if (!formData.asal_sekolah.trim()) {
           setStatusMessage({
             type: 'error',
             text: 'Asal Sekolah wajib diisi sesuai format resmi!',
           });
+          scrollToTop();
           return;
         }
         if (!isAsalSekolahValid(formData.asal_sekolah)) {
@@ -567,6 +590,15 @@ export default function FormPendaftaranPage() {
             type: 'error',
             text: 'Format penulisan Asal Sekolah belum sesuai! Wajib diawali jenis sekolah resmi dan mencakup nama serta kota (Contoh yang diterima: SMK Negeri 1 Kota Cirebon atau SMA Negeri 1 Kota Cirebon).',
           });
+          scrollToTop();
+          return;
+        }
+        if (!formData.alamat.trim()) {
+          setStatusMessage({
+            type: 'error',
+            text: 'Alamat domisili lengkap wajib diisi!',
+          });
+          scrollToTop();
           return;
         }
       }
