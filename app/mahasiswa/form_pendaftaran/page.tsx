@@ -713,6 +713,7 @@ export default function FormPendaftaranPage() {
           tempat_lahir: formData.tempat_lahir,
           tanggal_lahir: formData.tanggal_lahir,
           asal_sekolah: formData.asal_sekolah,
+          kelas: formData.kelas,
           total_sks: formData.total_sks,
           ipk: formData.ipk,
           deskripsi_diri: serializeDeskripsiDiri(

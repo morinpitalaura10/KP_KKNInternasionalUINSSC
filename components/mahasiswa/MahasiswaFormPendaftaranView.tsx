@@ -732,20 +732,31 @@ export default function MahasiswaFormPendaftaranView({
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-bold text-[#0E4A3E]">Kelas</label>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shadow-2xs">
-                      <Lock className="w-2.5 h-2.5 text-emerald-600" />
-                      SIAKAD (Terkunci)
-                    </span>
+                  <label className="block text-xs font-bold text-[#0E4A3E] mb-1">
+                    Kelas <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      name="kelas"
+                      value={formData.kelas || 'A'}
+                      onChange={handleChange}
+                      className="appearance-none w-full px-4 pr-10 py-2.5 border border-slate-200 rounded-full text-sm font-semibold text-slate-700 focus:outline-none focus:border-[#568E7D] focus:ring-2 focus:ring-[#568E7D]/20 bg-white cursor-pointer transition-all"
+                    >
+                      <option value="" disabled>
+                        -- Pilih Kelas --
+                      </option>
+                      {['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((kls) => (
+                        <option key={kls} value={kls}>
+                          Kelas {kls}
+                        </option>
+                      ))}
+                      {formData.kelas &&
+                        !['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].includes(formData.kelas) && (
+                          <option value={formData.kelas}>{formData.kelas}</option>
+                        )}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-slate-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
-                  <input
-                    type="text"
-                    name="kelas"
-                    value={formData.kelas}
-                    disabled
-                    className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 rounded-full text-sm text-slate-700 cursor-not-allowed font-bold"
-                  />
                 </div>
 
                 <div>

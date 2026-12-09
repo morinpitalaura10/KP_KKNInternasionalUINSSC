@@ -15,6 +15,7 @@ export async function POST(req: NextRequest) {
       tempat_lahir,
       tanggal_lahir,
       asal_sekolah,
+      kelas,
       total_sks,
       ipk,
       deskripsi_diri,
@@ -43,6 +44,14 @@ export async function POST(req: NextRequest) {
 
     if (!mhs) {
       return NextResponse.json({ success: false, message: 'Data mahasiswa tidak ditemukan' }, { status: 404 });
+    }
+
+    // Simpan perubahan kelas yang dipilih mahasiswa ke tabel mahasiswa
+    if (kelas && String(kelas).trim()) {
+      await prisma.mahasiswa.update({
+        where: { id_mahasiswa: mhs.id_mahasiswa },
+        data: { kelas: String(kelas).trim().slice(0, 30) },
+      });
     }
 
     // Backend validation: If submitting final (not draft)
