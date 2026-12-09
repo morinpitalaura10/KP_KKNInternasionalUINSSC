@@ -90,6 +90,7 @@ export async function POST(req: NextRequest) {
     // 1. Coba verifikasi user di database lokal terlebih dahulu (untuk admin, staff, atau mahasiswa lokal)
     let localUser = null;
     let candidatesFound = 0;
+    let dbConnectionError = false;
     try {
       const lower = cleanInput.toLowerCase().trim();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -210,7 +211,20 @@ export async function POST(req: NextRequest) {
         }
       }
     } catch (dbErr) {
+      dbConnectionError = true;
       console.warn('Catatan: Koneksi database lokal sedang offline atau lambat:', dbErr);
+    }
+
+    // Jika database tidak dapat dihubungi (MySQL mati / koneksi terputus), langsung beri pesan error server/database
+    if (dbConnectionError) {
+      return NextResponse.json(
+        {
+          success: false,
+          field: 'all',
+          message: 'Tidak dapat terhubung ke server / database. Silakan coba beberapa saat lagi.',
+        },
+        { status: 503 }
+      );
     }
 
     // Jika akun ditemukan di database lokal dan password cocok
