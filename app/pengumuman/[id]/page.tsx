@@ -3,12 +3,12 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { prisma } from '@/lib/prisma';
-import { notFound } from 'next/navigation';
 import { 
   ArrowLeft, 
   Calendar, 
   ArrowRight,
-  CheckCircle2
+  CheckCircle2,
+  FileX2
 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -20,10 +20,6 @@ interface PageProps {
 export default async function AnnouncementDetailPage({ params }: PageProps) {
   const { id } = await params;
   const announcementId = parseInt(id, 10);
-
-  if (isNaN(announcementId)) {
-    notFound();
-  }
 
   const monthNames = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -44,49 +40,80 @@ export default async function AnnouncementDetailPage({ params }: PageProps) {
     dateFormatted: string;
   }> = [];
 
-  try {
-    const pengumuman = await prisma.pengumuman.findUnique({
-      where: { id_pengumuman: announcementId },
-      include: {
-        users: { select: { nama: true } },
-      },
-    });
-
-    if (pengumuman) {
-      const d = new Date(pengumuman.tanggal_publish);
-      item = {
-        id: pengumuman.id_pengumuman,
-        title: pengumuman.judul,
-        dateFormatted: `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`,
-        authorName: pengumuman.users?.nama || 'Super Administrator LP2M',
-        content: pengumuman.isi,
-      };
-
-      // Fetch other recent announcements
-      const others = await prisma.pengumuman.findMany({
-        where: {
-          id_pengumuman: { not: announcementId },
-          status: true,
+  if (!isNaN(announcementId)) {
+    try {
+      const pengumuman = await prisma.pengumuman.findUnique({
+        where: { id_pengumuman: announcementId },
+        include: {
+          users: { select: { nama: true } },
         },
-        orderBy: { tanggal_publish: 'desc' },
-        take: 2,
       });
 
-      relatedItems = others.map((o) => {
-        const od = new Date(o.tanggal_publish);
-        return {
-          id: o.id_pengumuman,
-          title: o.judul,
-          dateFormatted: `${od.getDate()} ${monthNames[od.getMonth()]} ${od.getFullYear()}`,
+      if (pengumuman && pengumuman.status !== false) {
+        const d = new Date(pengumuman.tanggal_publish);
+        item = {
+          id: pengumuman.id_pengumuman,
+          title: pengumuman.judul,
+          dateFormatted: `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`,
+          authorName: pengumuman.users?.nama || 'Super Administrator LP2M',
+          content: pengumuman.isi,
         };
-      });
+
+        // Fetch other recent announcements
+        const others = await prisma.pengumuman.findMany({
+          where: {
+            id_pengumuman: { not: announcementId },
+            status: true,
+          },
+          orderBy: { tanggal_publish: 'desc' },
+          take: 2,
+        });
+
+        relatedItems = others.map((o) => {
+          const od = new Date(o.tanggal_publish);
+          return {
+            id: o.id_pengumuman,
+            title: o.judul,
+            dateFormatted: `${od.getDate()} ${monthNames[od.getMonth()]} ${od.getFullYear()}`,
+          };
+        });
+      }
+    } catch (error) {
+      console.warn('Tidak dapat terhubung ke database di AnnouncementDetailPage:', error);
     }
-  } catch (error) {
-    console.warn('Tidak dapat terhubung ke database di AnnouncementDetailPage:', error);
   }
 
   if (!item) {
-    notFound();
+    return (
+      <div className="min-h-screen flex flex-col bg-[#F8FAF9] font-sans antialiased text-slate-800">
+        <Header />
+        <main className="flex-1 w-full py-12 sm:py-20 flex items-center justify-center px-4">
+          <div className="max-w-lg w-full bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 sm:p-10 text-center space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#0E4A3E] flex items-center justify-center mx-auto">
+              <FileX2 className="w-8 h-8" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-xl sm:text-2xl font-archivo font-extrabold text-[#0E4A3E]">
+                Pengumuman tidak ditemukan
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Pengumuman yang Anda cari tidak tersedia, telah dihapus, atau belum dipublikasikan oleh panitia LP2M.
+              </p>
+            </div>
+            <div className="pt-2">
+              <Link
+                href="/pengumuman"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0E4A3E] hover:bg-[#09352c] text-white rounded-full text-xs sm:text-sm font-bold shadow-xs transition-all"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Kembali ke Semua Pengumuman</span>
+              </Link>
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
   }
 
   return (
