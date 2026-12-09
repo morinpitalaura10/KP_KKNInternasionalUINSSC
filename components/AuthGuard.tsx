@@ -47,13 +47,20 @@ export default function AuthGuard({ allowedRoles, children }: AuthGuardProps) {
       try {
         const user: UserAccount = JSON.parse(stored);
 
-        if (
-          !user ||
-          !user.role ||
-          user.role !== cookieRole ||
-          !allowedRoles.includes(user.role)
-        ) {
+        if (!user || !user.role || user.role !== cookieRole) {
           clearSessionAndRedirect('/login');
+          return false;
+        }
+
+        if (!allowedRoles.includes(user.role)) {
+          setIsAuthorized(false);
+          const ownDashboard =
+            user.role === 'admin'
+              ? '/admin'
+              : user.role === 'staff'
+              ? '/staff'
+              : '/mahasiswa';
+          window.location.replace(ownDashboard);
           return false;
         }
 

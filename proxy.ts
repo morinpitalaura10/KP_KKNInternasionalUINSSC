@@ -1,23 +1,33 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-function hasValidRoleSession(request: NextRequest, expectedRole: 'admin' | 'staff' | 'mahasiswa'): boolean {
+type ValidRole = 'admin' | 'staff' | 'mahasiswa';
+
+function getValidSessionRole(request: NextRequest): ValidRole | null {
   const userRole = request.cookies.get('user_role')?.value;
   const userSession = request.cookies.get('user_session')?.value;
 
-  if (!userRole || userRole !== expectedRole || !userSession) {
-    return false;
+  if (
+    !userRole ||
+    (userRole !== 'admin' && userRole !== 'staff' && userRole !== 'mahasiswa') ||
+    !userSession
+  ) {
+    return null;
   }
 
   try {
     const parsed = JSON.parse(decodeURIComponent(userSession));
-    if (!parsed || parsed.role !== expectedRole || (!parsed.id && !parsed.id_user)) {
-      return false;
+    if (!parsed || parsed.role !== userRole || (!parsed.id && !parsed.id_user)) {
+      return null;
     }
-    return true;
+    return userRole;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function redirectToRoleDashboard(request: NextRequest, role: ValidRole) {
+  return NextResponse.redirect(new URL(`/${role}`, request.url));
 }
 
 function redirectToLoginAndClearCookies(request: NextRequest, pathname: string) {
@@ -33,47 +43,54 @@ function redirectToLoginAndClearCookies(request: NextRequest, pathname: string) 
 /**
  * Next.js 16 Proxy (formerly middleware)
  * Protects administrative and authenticated role portals at the edge/server level.
- * Prevents unauthorized users from entering /admin, /staff, or /mahasiswa without logging in first.
+ * - Unauthenticated users accessing protected routes are redirected to /login.
+ * - Authenticated users attempting cross-role access (e.g. mahasiswa -> /admin)
+ *   are redirected back to their own role dashboard without destroying their session.
+ * - Authenticated users visiting /login are redirected to their role dashboard.
  */
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+  const activeRole = getValidSessionRole(request);
 
   // Protect /admin routes
   if (pathname.startsWith('/admin')) {
-    if (!hasValidRoleSession(request, 'admin')) {
+    if (!activeRole) {
       return redirectToLoginAndClearCookies(request, pathname);
+    }
+    if (activeRole !== 'admin') {
+      return redirectToRoleDashboard(request, activeRole);
     }
   }
 
   // Protect /staff routes
   if (pathname.startsWith('/staff')) {
-    if (!hasValidRoleSession(request, 'staff')) {
+    if (!activeRole) {
       return redirectToLoginAndClearCookies(request, pathname);
+    }
+    if (activeRole !== 'staff') {
+      return redirectToRoleDashboard(request, activeRole);
     }
   }
 
   // Protect /mahasiswa routes
   if (pathname.startsWith('/mahasiswa')) {
-    if (!hasValidRoleSession(request, 'mahasiswa')) {
+    if (!activeRole) {
       return redirectToLoginAndClearCookies(request, pathname);
+    }
+    if (activeRole !== 'mahasiswa') {
+      return redirectToRoleDashboard(request, activeRole);
+    }
+  }
+
+  // If already logged in and visiting /login directly, redirect to role dashboard
+  if (pathname === '/login' && activeRole) {
+    const statusParam = searchParams.get('status');
+    if (statusParam !== 'deleted' && statusParam !== 'account_deleted' && statusParam !== 'inactive') {
+      return redirectToRoleDashboard(request, activeRole);
     }
   }
 
   const response = NextResponse.next();
-
-  // When visiting /login or public pages (/), clear any stale auth cookies so users must log in explicitly
-  if (
-    pathname === '/' ||
-    pathname === '/login' ||
-    pathname === '/informasi' ||
-    pathname === '/persyaratan' ||
-    pathname === '/timeline' ||
-    pathname.startsWith('/pengumuman')
-  ) {
-    response.cookies.set('user_role', '', { path: '/', maxAge: 0 });
-    response.cookies.set('user_session', '', { path: '/', maxAge: 0 });
-    response.cookies.set('bridge_token', '', { path: '/', maxAge: 0 });
-  }
 
   // Enforce zero cache on protected pages to disable browser bfcache and back/forward leak
   if (
