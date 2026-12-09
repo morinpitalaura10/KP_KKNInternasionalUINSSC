@@ -181,13 +181,29 @@ export async function POST(req: NextRequest) {
     const newStatus: pendaftaran_status_pendaftaran = isDraft ? 'Draft' : 'Menunggu_Verifikasi';
     const jkEnum: pendaftaran_jenis_kelamin = jenis_kelamin === 'L' || jenis_kelamin === 'Laki-Laki' ? 'L' : 'P';
 
-    // Check if registration already exists
+    // Check if registration already exists in this active gelombang/periode
     const existing = await prisma.pendaftaran.findFirst({
       where: {
         id_mahasiswa: mhs.id_mahasiswa,
         id_periode: activePeriode.id_periode,
       },
     });
+
+    // Cegah duplikasi/pengiriman ulang jika pendaftaran pada gelombang aktif sudah resmi dikirim (kecuali sedang status Perbaikan Dokumen)
+    if (
+      existing &&
+      existing.status_pendaftaran !== 'Draft' &&
+      existing.status_pendaftaran !== 'Perbaikan_Dokumen'
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            'Pendaftaran tidak dapat dikirim ulang: Anda sudah terdaftar pada gelombang/periode KKN Internasional ini!',
+        },
+        { status: 400 }
+      );
+    }
 
     // Server-side check for mandatory documents when submitting final registration
     if (!isDraft) {

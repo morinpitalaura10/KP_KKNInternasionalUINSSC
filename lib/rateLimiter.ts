@@ -5,8 +5,8 @@ interface BruteForceRecord {
   lockoutUntil: number; // timestamp in milliseconds
 }
 
-const MAX_ATTEMPTS = 20;
-const LOCKOUT_DURATION_MS = 10 * 1000; // 10 detik
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 30 * 1000; // 30 detik
 
 // In-memory tracker untuk brute force yang persisten di Next.js dev mode & production
 const globalForRateLimit = globalThis as unknown as {

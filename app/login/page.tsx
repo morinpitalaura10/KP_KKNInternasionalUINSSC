@@ -23,6 +23,8 @@ export default function LoginPage() {
   const [isShaking, setIsShaking] = useState(false);
   const [successUser, setSuccessUser] = useState<UserAccount | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [statusNotification, setStatusNotification] = useState<{
     type: 'warning' | 'error' | 'info';
     title: string;
@@ -58,13 +60,25 @@ export default function LoginPage() {
   };
 
 
-  // Selalu bersihkan sesi jika berada di halaman login & kunci history agar panah (->) abu-abu
+  // Selalu bersihkan sesi jika berada di halaman login & cek sisa waktu blokir Brute-Force
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
       if (window.location.href.endsWith('?')) {
         window.history.replaceState(null, '', window.location.pathname);
       }
-      localStorage.removeItem('login_lockout_until');
+
+      // Pulihkan sisa waktu blokir sementara jika halaman di-reload (F5)
+      const savedLockout = localStorage.getItem('login_lockout_until');
+      if (savedLockout) {
+        const untilTs = parseInt(savedLockout, 10);
+        const remaining = Math.ceil((untilTs - Date.now()) / 1000);
+        if (remaining > 0) {
+          setLockoutSeconds(remaining);
+        } else {
+          localStorage.removeItem('login_lockout_until');
+        }
+      }
+
       // 1. Bersihkan sesi lama agar tidak bisa ditembus lewat panah browser
       localStorage.removeItem('currentUser');
       document.cookie = 'user_role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
@@ -85,6 +99,23 @@ export default function LoginPage() {
     }
   }, []);
 
+  // Timer hitung mundur blokir Brute-Force (30 detik)
+  React.useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setLockoutSeconds((prev) => {
+        if (prev <= 1) {
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('login_lockout_until');
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutSeconds]);
+
   // Submit Handler connected to MySQL via API Route
   const handleSubmit = async (e?: React.FormEvent | React.MouseEvent | React.KeyboardEvent) => {
     if (e && e.preventDefault) {
@@ -93,6 +124,11 @@ export default function LoginPage() {
     setErrorMessage('');
     setErrorField('');
     setSuccessUser(null);
+
+    if (lockoutSeconds > 0) {
+      triggerShake(`Akses login Anda diblokir sementara. Silakan tunggu ${lockoutSeconds} detik lagi!`, 'all');
+      return;
+    }
 
     // Validation
     if (!username.trim()) {
@@ -164,6 +200,20 @@ export default function LoginPage() {
         }, 400);
       } else {
         setIsLoading(false);
+        if (res.status === 429 || data.locked) {
+          const waitSec = Number(data.remainingSeconds) || 30;
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('login_lockout_until', String(Date.now() + waitSec * 1000));
+          }
+          setLockoutSeconds(waitSec);
+          setErrorMessage('');
+          setErrorField('');
+          setIsCaptchaVerified(false);
+          setCaptchaResetKey((k) => k + 1);
+          setIsShaking(true);
+          setTimeout(() => setIsShaking(false), 600);
+          return;
+        }
         const targetField = (data.field as any) || (res.status === 403 ? 'inactive' : 'all');
         triggerShake(data.message || 'Login gagal. Periksa username dan password.', targetField);
       }
@@ -273,8 +323,26 @@ export default function LoginPage() {
               </div>
             )}
 
+            {/* Brute-Force Lockout Yellow Banner (30 Detik) */}
+            {lockoutSeconds > 0 && (
+              <div className="mb-3 p-3 bg-amber-50 border border-amber-300 text-amber-950 rounded-xl flex items-start gap-2.5 shadow-xs animate-in fade-in slide-in-from-top-2">
+                <div className="w-7 h-7 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0 mt-0.5 text-amber-700">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0 text-left">
+                  <h4 className="text-[11px] font-black uppercase tracking-wider text-amber-900">
+                    Akses Diblokir Sementara
+                  </h4>
+                  <p className="text-[11px] text-amber-800 leading-tight font-medium mt-0.5">
+                    Terlalu banyak percobaan login gagal (5x berturut-turut). Silakan tunggu{' '}
+                    <span className="font-extrabold text-amber-950">{lockoutSeconds} detik</span> sebelum mencoba kembali.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Modern Alert Banner */}
-            {errorMessage && (
+            {errorMessage && lockoutSeconds <= 0 && (
               <div className="mb-3 p-3 bg-gradient-to-r from-red-50 via-rose-50 to-orange-50 border border-red-200 text-red-900 rounded-xl flex items-start gap-2.5 shadow-xs transition-all duration-300 animate-in fade-in slide-in-from-top-2">
                 <div className="w-6 h-6 rounded-lg bg-red-100 border border-red-200 flex items-center justify-center shrink-0 mt-0.5 text-red-600">
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -327,7 +395,7 @@ export default function LoginPage() {
                 <input
                   type="text"
                   suppressHydrationWarning
-                  disabled={isLoading}
+                  disabled={isLoading || lockoutSeconds > 0}
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);
@@ -360,7 +428,7 @@ export default function LoginPage() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     suppressHydrationWarning
-                    disabled={isLoading}
+                    disabled={isLoading || lockoutSeconds > 0}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -393,9 +461,10 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Interactive Slider Puzzle Captcha */}
-              <div className="py-1">
+              {/* Interactive Math Captcha */}
+              <div className={`py-1 ${lockoutSeconds > 0 ? 'opacity-60 pointer-events-none' : ''}`}>
                 <SliderPuzzleCaptcha
+                  key={captchaResetKey}
                   onSuccess={() => {
                     setIsCaptchaVerified(true);
                     setErrorMessage('');
@@ -411,10 +480,14 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleSubmit}
                   suppressHydrationWarning
-                  disabled={isLoading}
+                  disabled={isLoading || lockoutSeconds > 0}
                   className="w-auto px-10 py-2.5 bg-[#0E4A3E] hover:bg-[#0a382f] text-white font-extrabold text-xs sm:text-sm rounded-full shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center justify-center gap-1.5"
                 >
-                  {isLoading ? 'Memproses...' : 'Login'}
+                  {lockoutSeconds > 0
+                    ? `Diblokir (${lockoutSeconds}d)`
+                    : isLoading
+                    ? 'Memproses...'
+                    : 'Login'}
                 </button>
               </div>
 
