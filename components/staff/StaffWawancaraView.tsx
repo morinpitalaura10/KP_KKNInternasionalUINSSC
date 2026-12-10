@@ -156,19 +156,9 @@ export default function StaffWawancaraView({
         }
       />
 
-      <SearchFilterBar
-        searchValue={search}
-        onSearchChange={onSearchChange}
-        searchPlaceholder="Cari data pendaftar (Nama / NIM) disini..."
-        selectValue={statusFilter}
-        onSelectChange={onStatusFilterChange}
-        selectOptions={WAWANCARA_STATUS_OPTIONS}
-        selectMinWidth="min-w-[170px]"
-      />
-
       {statusMessage && (
         <div
-          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold transition-all ${
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold shadow-xs animate-in fade-in slide-in-from-top-2 transition-all ${
             statusMessage.type === 'success'
               ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
               : 'bg-red-50 border-red-300 text-red-800'
@@ -183,13 +173,24 @@ export default function StaffWawancaraView({
             <span>{statusMessage.text}</span>
           </div>
           <button
+            type="button"
             onClick={onCloseStatusMessage}
-            className="p-1 hover:bg-black/5 rounded-md text-slate-500 hover:text-slate-800 transition-colors"
+            className="p-1 hover:bg-black/5 rounded-md text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
+
+      <SearchFilterBar
+        searchValue={search}
+        onSearchChange={onSearchChange}
+        searchPlaceholder="Cari data pendaftar (Nama / NIM) disini..."
+        selectValue={statusFilter}
+        onSelectChange={onStatusFilterChange}
+        selectOptions={WAWANCARA_STATUS_OPTIONS}
+        selectMinWidth="min-w-[170px]"
+      />
 
       {timelineGuard && !timelineGuard.isOpen && (
         <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-300 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-xs animate-in fade-in slide-in-from-top-2">
@@ -346,7 +347,7 @@ export default function StaffWawancaraView({
             </div>
           )}
 
-          <form onSubmit={onSaveScore} className="space-y-6">
+          <form noValidate onSubmit={onSaveScore} className="space-y-6">
             <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">

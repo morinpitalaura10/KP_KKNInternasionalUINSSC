@@ -279,6 +279,13 @@ export default function StaffWawancaraPage() {
     return parseFloat(sum.toFixed(2));
   }, [currentKriteriaList, scores, systemScoreBahasa]);
 
+  const scrollToTop = () => {
+    if (typeof window !== 'undefined') {
+      document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleSaveScore = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeItem) return;
@@ -297,6 +304,7 @@ export default function StaffWawancaraPage() {
     );
     if (hasUnfilled) {
       setStatusMessage({ type: 'error', text: 'Semua nilai kriteria wawancara penguji wajib diisi!' });
+      scrollToTop();
       return;
     }
 
@@ -330,13 +338,16 @@ export default function StaffWawancaraPage() {
           text: `Nilai wawancara untuk ${activeItem.nama} berhasil disimpan! Rata-rata terbobot: ${calculatedAverage ?? '-'}`,
         });
         setActiveItem(null);
+        scrollToTop();
         await fetchWawancara();
       } else {
         setStatusMessage({ type: 'error', text: json.message || 'Gagal menyimpan nilai.' });
+        scrollToTop();
       }
     } catch (err) {
       console.error(err);
       setStatusMessage({ type: 'error', text: 'Terjadi kesalahan sistem.' });
+      scrollToTop();
     } finally {
       setIsSaving(false);
     }
