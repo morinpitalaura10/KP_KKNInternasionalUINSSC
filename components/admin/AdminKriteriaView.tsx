@@ -474,7 +474,7 @@ export function AdminKriteriaView({
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Admin dapat mengatur nilai skor (misal: 0, 20, 30, 40, 50) secara dinamis. Nilai ini dihitung otomatis oleh sistem dan staf pewawancara tidak dapat mengubahnya.
+                Admin dapat mengatur nilai skor (misal: 0, 40, 60, 80, 100) secara dinamis. Nilai ini dihitung otomatis oleh sistem dan staf pewawancara tidak dapat mengubahnya.
               </p>
             </div>
           </div>

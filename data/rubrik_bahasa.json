@@ -18,7 +18,7 @@
     },
     {
       "tingkat": 1,
-      "skor": 20,
+      "skor": 40,
       "predikat": "Elementary / Novice",
       "toeflLabel": "TOEFL 311 - 420",
       "toeflMin": 311,
@@ -33,7 +33,7 @@
     },
     {
       "tingkat": 2,
-      "skor": 30,
+      "skor": 60,
       "predikat": "Intermediate",
       "toeflLabel": "TOEFL 421 - 475",
       "toeflMin": 421,
@@ -48,7 +48,7 @@
     },
     {
       "tingkat": 3,
-      "skor": 40,
+      "skor": 80,
       "predikat": "Upper-Intermediate",
       "toeflLabel": "TOEFL 476 - 525",
       "toeflMin": 476,
@@ -63,7 +63,7 @@
     },
     {
       "tingkat": 4,
-      "skor": 50,
+      "skor": 100,
       "predikat": "Advanced / Fluent",
       "toeflLabel": "TOEFL ≥ 526",
       "toeflMin": 526,

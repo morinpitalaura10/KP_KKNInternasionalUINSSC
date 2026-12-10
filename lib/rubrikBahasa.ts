@@ -48,7 +48,7 @@ export interface RubrikArabJenjang {
 }
 
 // ── STANDARISASI TUNGGAL KEMAMPUAN BAHASA ASING (TOEFL, IELTS, TOEIC, TOAFL) ──
-// Standarisasi Skor: 0, 20, 30, 40, 50 (Hanya 1 jenis tes yang dipilih & dihitung)
+// Standarisasi Skor: 0, 40, 60, 80, 100 (Hanya 1 jenis tes yang dipilih & dihitung)
 export const RUBRIK_BAHASA_JENJANG: RubrikJenjang[] = [
   {
     poin: 0,
@@ -74,7 +74,7 @@ export const RUBRIK_BAHASA_JENJANG: RubrikJenjang[] = [
   },
   {
     poin: 1,
-    skor: 20,
+    skor: 40,
     tingkat: 'Tingkat Dasar',
     predikat: 'Elementary / Mubtadi\'',
     toeflLabel: 'TOEFL 311 - 420',
@@ -89,14 +89,14 @@ export const RUBRIK_BAHASA_JENJANG: RubrikJenjang[] = [
     toaflLabel: 'TOAFL 300 - 375',
     toaflMin: 300,
     toaflMax: 375,
-    nilaiStandar: 20,
-    rentangNilai: '20',
+    nilaiStandar: 40,
+    rentangNilai: '40',
     indikator: 'Mampu memahami percakapan umum sederhana.',
     badgeColor: 'bg-amber-50 text-amber-800 border-amber-300',
   },
   {
     poin: 2,
-    skor: 30,
+    skor: 60,
     tingkat: 'Tingkat Menengah',
     predikat: 'Intermediate / Mutawassith',
     toeflLabel: 'TOEFL 421 - 475',
@@ -111,14 +111,14 @@ export const RUBRIK_BAHASA_JENJANG: RubrikJenjang[] = [
     toaflLabel: 'TOAFL 376 - 450',
     toaflMin: 376,
     toaflMax: 450,
-    nilaiStandar: 30,
-    rentangNilai: '30',
+    nilaiStandar: 60,
+    rentangNilai: '60',
     indikator: 'Mampu berkomunikasi sehari-hari secara wajar.',
     badgeColor: 'bg-blue-50 text-blue-800 border-blue-300',
   },
   {
     poin: 3,
-    skor: 40,
+    skor: 80,
     tingkat: 'Tingkat Mahir Terbatas',
     predikat: 'Upper-Intermediate / Mutaqaddim',
     toeflLabel: 'TOEFL 476 - 525',
@@ -133,14 +133,14 @@ export const RUBRIK_BAHASA_JENJANG: RubrikJenjang[] = [
     toaflLabel: 'TOAFL 451 - 500',
     toaflMin: 451,
     toaflMax: 500,
-    nilaiStandar: 40,
-    rentangNilai: '40',
+    nilaiStandar: 80,
+    rentangNilai: '80',
     indikator: 'Artikulatif, lancar, dan siap mempresentasikan gagasan.',
     badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-300',
   },
   {
     poin: 4,
-    skor: 50,
+    skor: 100,
     tingkat: 'Tingkat Mahir / Fasih',
     predikat: 'Advanced / Mumtaz',
     toeflLabel: 'TOEFL ≥ 526 (hingga 677)',
@@ -155,8 +155,8 @@ export const RUBRIK_BAHASA_JENJANG: RubrikJenjang[] = [
     toaflLabel: 'TOAFL ≥ 501 (hingga 600)',
     toaflMin: 501,
     toaflMax: 600,
-    nilaiStandar: 50,
-    rentangNilai: '50',
+    nilaiStandar: 100,
+    rentangNilai: '100',
     indikator: 'Sangat fasih dan memiliki kosakata internasional unggul.',
     badgeColor: 'bg-purple-50 text-purple-800 border-purple-300',
   },
@@ -270,7 +270,7 @@ export function hitungSkorToafl(skor: number): RubrikArabJenjang {
 }
 
 /**
- * Konversi skor TOAFL (Bahasa Arab) ke Jenjang Rubrik Standar (0, 20, 30, 40, 50)
+ * Konversi skor TOAFL (Bahasa Arab) ke Jenjang Rubrik Standar (0, 40, 60, 80, 100)
  */
 export function hitungSkorToaflJenjang(skor: number): RubrikJenjang {
   if (skor <= 0) return RUBRIK_BAHASA_JENJANG[0];
