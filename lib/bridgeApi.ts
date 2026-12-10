@@ -407,6 +407,7 @@ export async function syncBridgeUserToDatabase(
             alamat: profile.alamat || existingPend.alamat,
             no_hp: profile.no_hp || existingPend.no_hp,
             ipk: parsedIpk,
+            ...(profile.total_sks && profile.total_sks > 0 ? { total_sks: profile.total_sks } : {}),
           };
 
           await prisma.pendaftaran.update({
@@ -439,7 +440,7 @@ export async function syncBridgeUserToDatabase(
               tempat_lahir: profile.tempat_lahir || '',
               tanggal_lahir: parsedTglLahir,
               asal_sekolah: '',
-              total_sks: profile.total_sks || 134,
+              total_sks: profile.total_sks || 0,
               ipk: parsedIpk,
               deskripsi_diri: '-',
               golongan_darah: 'O',

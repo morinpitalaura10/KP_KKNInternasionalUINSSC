@@ -279,13 +279,16 @@ export async function POST(req: NextRequest) {
                   last_sync: new Date(),
                 },
               });
-              if (!isNaN(freshSks) && freshSks > 0) {
+              if ((!isNaN(freshIpk) && freshIpk > 0) || (!isNaN(freshSks) && freshSks > 0)) {
                 await prisma.pendaftaran.updateMany({
                   where: {
                     id_mahasiswa: localUser.mahasiswa.id_mahasiswa,
-                    status_pendaftaran: 'Draft',
+                    status_pendaftaran: { in: ['Draft', 'Menunggu_Verifikasi', 'Perbaikan_Dokumen', 'Verifikasi_Dokumen'] },
                   },
-                  data: { total_sks: freshSks },
+                  data: {
+                    ...(!isNaN(freshIpk) && freshIpk > 0 ? { ipk: freshIpk } : {}),
+                    ...(!isNaN(freshSks) && freshSks > 0 ? { total_sks: freshSks } : {}),
+                  },
                 });
               }
             }
