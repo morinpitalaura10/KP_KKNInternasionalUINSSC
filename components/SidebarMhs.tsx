@@ -58,21 +58,57 @@ export default function SidebarMhs({ user, isOpen = true, onToggle }: SidebarMhs
       }
       const reader = new FileReader();
       reader.onload = (event) => {
-        const base64 = event.target?.result as string;
-        if (base64) {
-          setAvatarSrc(base64);
+        const rawBase64 = event.target?.result as string;
+        if (!rawBase64) return;
+
+        const saveAvatar = (dataUrl: string) => {
+          setAvatarSrc(dataUrl);
           if (typeof window !== 'undefined') {
-            localStorage.setItem(`avatar_${user?.identifier || user?.id || 'mhs'}`, base64);
-            const stored = localStorage.getItem('currentUser');
-            if (stored) {
-              try {
+            try {
+              localStorage.setItem(`avatar_${user?.identifier || user?.id || 'mhs'}`, dataUrl);
+              const stored = localStorage.getItem('currentUser');
+              if (stored) {
                 const parsed = JSON.parse(stored);
-                parsed.avatarUrl = base64;
+                parsed.avatarUrl = dataUrl;
                 localStorage.setItem('currentUser', JSON.stringify(parsed));
-              } catch {}
+              }
+            } catch {
+              // Abaikan jika kuota localStorage penuh agar tidak crash
             }
           }
-        }
+        };
+
+        const img = new window.Image();
+        img.onload = () => {
+          try {
+            const maxDim = 320;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(img, 0, 0, width, height);
+              saveAvatar(canvas.toDataURL('image/jpeg', 0.8));
+            } else {
+              saveAvatar(rawBase64);
+            }
+          } catch {
+            saveAvatar(rawBase64);
+          }
+        };
+        img.onerror = () => saveAvatar(rawBase64);
+        img.src = rawBase64;
       };
       reader.readAsDataURL(file);
     }

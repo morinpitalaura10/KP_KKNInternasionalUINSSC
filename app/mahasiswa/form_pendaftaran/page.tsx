@@ -449,32 +449,82 @@ export default function FormPendaftaranPage() {
 
   const handlePasFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 3 * 1024 * 1024) {
-        setStatusMessage({ type: 'error', text: 'Ukuran foto maksimal 3MB!' });
-        return;
+    if (!file) return;
+
+    if (file.size > 3 * 1024 * 1024) {
+      setStatusMessage({ type: 'error', text: 'Ukuran foto maksimal 3MB!' });
+      e.target.value = '';
+      return;
+    }
+
+    const saveCompressed = (dataUrl: string) => {
+      setPasFotoSrc(dataUrl);
+      if (typeof window !== 'undefined') {
+        try {
+          // Bersihkan key avatar lama milik user lain jika ruang penuh
+          localStorage.setItem(`avatar_${userId || 'mhs'}`, dataUrl);
+          const stored = localStorage.getItem('currentUser');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            parsed.avatarUrl = dataUrl;
+            localStorage.setItem('currentUser', JSON.stringify(parsed));
+          }
+        } catch {
+          // Jika storage masih penuh, bersihkan key avatar lama lalu coba simpan sekali lagi
+          try {
+            Object.keys(localStorage)
+              .filter((k) => k.startsWith('avatar_') && k !== `avatar_${userId || 'mhs'}`)
+              .forEach((k) => localStorage.removeItem(k));
+            localStorage.setItem(`avatar_${userId || 'mhs'}`, dataUrl);
+          } catch {
+            // Tetap tampilkan preview di memori tanpa crash
+          }
+        }
       }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64 = event.target?.result as string;
-        if (base64) {
-          setPasFotoSrc(base64);
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(`avatar_${userId || 'mhs'}`, base64);
-            const stored = localStorage.getItem('currentUser');
-            if (stored) {
-              try {
-                const parsed = JSON.parse(stored);
-                parsed.avatarUrl = base64;
-                localStorage.setItem('currentUser', JSON.stringify(parsed));
-              } catch {}
+      setStatusMessage({ type: 'success', text: 'Pas foto resmi berhasil disimpan!' });
+    };
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const rawBase64 = event.target?.result as string;
+      if (!rawBase64) return;
+
+      // Kompres & resize pas foto lewat canvas (maks 480px) agar ringan (~40KB) dan tidak melampaui kuota localStorage
+      const img = new window.Image();
+      img.onload = () => {
+        try {
+          const maxDim = 480;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
             }
           }
-          setStatusMessage({ type: 'success', text: 'Pas foto resmi berhasil disimpan!' });
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.8);
+            saveCompressed(compressed);
+          } else {
+            saveCompressed(rawBase64);
+          }
+        } catch {
+          saveCompressed(rawBase64);
         }
       };
-      reader.readAsDataURL(file);
-    }
+      img.onerror = () => saveCompressed(rawBase64);
+      img.src = rawBase64;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleRemovePasFoto = () => {
