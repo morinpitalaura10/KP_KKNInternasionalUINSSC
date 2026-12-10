@@ -1373,6 +1373,7 @@ export default function MahasiswaFormPendaftaranView({
                 onClick={() => {
                   setActiveStep((prev) => prev - 1);
                   if (typeof window !== 'undefined') {
+                    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }
                 }}

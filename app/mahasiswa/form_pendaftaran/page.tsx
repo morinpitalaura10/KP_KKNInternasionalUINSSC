@@ -602,12 +602,22 @@ export default function FormPendaftaranPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleNextStep = () => {
-    const scrollToTop = () => {
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+  const scrollContainerToTop = () => {
+    if (typeof window !== 'undefined') {
+      const mainEl = document.querySelector('main');
+      if (mainEl) {
+        mainEl.scrollTo({ top: 0, behavior: 'smooth' });
       }
-    };
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    scrollContainerToTop();
+  }, [activeStep]);
+
+  const handleNextStep = () => {
+    const scrollToTop = scrollContainerToTop;
 
     if (!isHasilPublished && isUploadWindowOpen) {
       if (activeStep === 0) {
@@ -697,9 +707,7 @@ export default function FormPendaftaranPage() {
       }
     }
     setActiveStep((prev) => Math.min(prev + 1, FORM_STEPS.length - 1));
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    scrollContainerToTop();
   };
 
   const handleSaveOrSubmit = async (isDraft: boolean) => {
@@ -754,7 +762,7 @@ export default function FormPendaftaranPage() {
             type: 'error',
             text: `Skor ${bahasaInggrisJenis} tidak valid! Rentang skor resmi ${bahasaInggrisJenis} adalah ${activeRange.label}.`,
           });
-          if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+          scrollContainerToTop();
           return;
         }
       }
