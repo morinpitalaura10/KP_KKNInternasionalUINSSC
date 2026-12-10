@@ -661,11 +661,30 @@ export default function FormPendaftaranPage() {
           });
           return;
         }
+        if (bahasaInggrisJenis !== 'NONE') {
+          const rangeMap = {
+            TOEFL: { min: 310, max: 677, label: '310 - 677' },
+            IELTS: { min: 0, max: 9, label: '0.0 - 9.0' },
+            TOEIC: { min: 10, max: 990, label: '10 - 990' },
+            TOAFL: { min: 300, max: 600, label: '300 - 600' },
+          };
+          const activeRange = rangeMap[bahasaInggrisJenis];
+          const numSkor = Number(bahasaInggrisSkor);
+          if (bahasaInggrisSkor === '' || isNaN(numSkor) || numSkor < activeRange.min || numSkor > activeRange.max) {
+            setStatusMessage({
+              type: 'error',
+              text: `Skor ${bahasaInggrisJenis} tidak valid! Rentang skor resmi ${bahasaInggrisJenis} adalah ${activeRange.label}.`,
+            });
+            scrollToTop();
+            return;
+          }
+        }
         if (!formData.bahasa_asing.trim() || formData.bahasa_asing.trim().length < 5) {
           setStatusMessage({
             type: 'error',
             text: 'Kemampuan Bahasa Asing wajib diisi minimal 5 karakter (contoh: Bahasa Inggris, Bahasa Arab, skor TOEFL)!',
           });
+          scrollToTop();
           return;
         }
         if (!formData.motivasi.trim() || formData.motivasi.trim().length < 50) {
@@ -719,6 +738,25 @@ export default function FormPendaftaranPage() {
           text: 'Pengalaman Organisasi / Kepanitiaan wajib diisi minimal 15 karakter!',
         });
         return;
+      }
+      if (bahasaInggrisJenis !== 'NONE') {
+        const rangeMap = {
+          TOEFL: { min: 310, max: 677, label: '310 - 677' },
+          IELTS: { min: 0, max: 9, label: '0.0 - 9.0' },
+          TOEIC: { min: 10, max: 990, label: '10 - 990' },
+          TOAFL: { min: 300, max: 600, label: '300 - 600' },
+        };
+        const activeRange = rangeMap[bahasaInggrisJenis];
+        const numSkor = Number(bahasaInggrisSkor);
+        if (bahasaInggrisSkor === '' || isNaN(numSkor) || numSkor < activeRange.min || numSkor > activeRange.max) {
+          setActiveStep(2);
+          setStatusMessage({
+            type: 'error',
+            text: `Skor ${bahasaInggrisJenis} tidak valid! Rentang skor resmi ${bahasaInggrisJenis} adalah ${activeRange.label}.`,
+          });
+          if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
       }
       if (!formData.bahasa_asing.trim() || formData.bahasa_asing.trim().length < 5) {
         setActiveStep(2);

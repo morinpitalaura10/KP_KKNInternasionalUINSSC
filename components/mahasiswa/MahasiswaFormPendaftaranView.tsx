@@ -899,67 +899,75 @@ export default function MahasiswaFormPendaftaranView({
                         </div>
                       </div>
 
-                      {bahasaInggrisJenis !== 'NONE' && (
+                      {bahasaInggrisJenis !== 'NONE' && (() => {
+                        const rangeMap = {
+                          TOEFL: { min: 310, max: 677, label: '310 - 677', placeholder: 'Masukkan skor TOEFL (contoh: 480)' },
+                          IELTS: { min: 0, max: 9, label: '0.0 - 9.0', placeholder: 'Masukkan band IELTS (contoh: 6.0)' },
+                          TOEIC: { min: 10, max: 990, label: '10 - 990', placeholder: 'Masukkan skor TOEIC (contoh: 650)' },
+                          TOAFL: { min: 300, max: 600, label: '300 - 600', placeholder: 'Masukkan skor TOAFL (contoh: 460)' },
+                        };
+                        const activeRange = rangeMap[bahasaInggrisJenis];
+                        const parsedSkor = bahasaInggrisSkor !== '' ? Number(bahasaInggrisSkor) : null;
+                        const isOutOfRange =
+                          parsedSkor !== null &&
+                          (isNaN(parsedSkor) || parsedSkor < activeRange.min || parsedSkor > activeRange.max);
+
+                        return (
                         <div className="sm:col-span-6">
                           <div className="flex items-center justify-between mb-1.5">
                             <label className="text-xs font-bold text-slate-800">
                               Skor {bahasaInggrisJenis} Anda <span className="text-red-500">*</span>
                             </label>
                             <span className="text-[10px] font-semibold text-slate-500">
-                              {bahasaInggrisJenis === 'TOEFL'
-                                ? 'Rentang: 310 - 677'
-                                : bahasaInggrisJenis === 'IELTS'
-                                ? 'Rentang: 0.0 - 9.0'
-                                : bahasaInggrisJenis === 'TOEIC'
-                                ? 'Rentang: 10 - 990'
-                                : 'Rentang: 300 - 600'}
+                              Rentang: {activeRange.label}
                             </span>
                           </div>
                           <input
                             type="number"
                             step={bahasaInggrisJenis === 'IELTS' ? '0.5' : '1'}
-                            min="0"
-                            max={
-                              bahasaInggrisJenis === 'IELTS'
-                                ? '9'
-                                : bahasaInggrisJenis === 'TOEIC'
-                                ? '990'
-                                : bahasaInggrisJenis === 'TOAFL'
-                                ? '600'
-                                : '677'
-                            }
-                            placeholder={
-                              bahasaInggrisJenis === 'TOEFL'
-                                ? 'Masukkan skor TOEFL (contoh: 480)'
-                                : bahasaInggrisJenis === 'IELTS'
-                                ? 'Masukkan band IELTS (contoh: 6.0)'
-                                : bahasaInggrisJenis === 'TOEIC'
-                                ? 'Masukkan skor TOEIC (contoh: 650)'
-                                : 'Masukkan skor TOAFL (contoh: 460)'
-                            }
+                            min={activeRange.min}
+                            max={activeRange.max}
+                            placeholder={activeRange.placeholder}
                             value={bahasaInggrisSkor}
                             onChange={(e) => {
                               const val = e.target.value;
                               setBahasaInggrisSkor(val);
                               if (val !== '' && !isNaN(Number(val))) {
                                 const num = Number(val);
-                                const j =
-                                  bahasaInggrisJenis === 'TOEFL'
-                                    ? hitungSkorToefl(num)
-                                    : bahasaInggrisJenis === 'IELTS'
-                                    ? hitungSkorIelts(num)
-                                    : bahasaInggrisJenis === 'TOEIC'
-                                    ? hitungSkorToeic(num)
-                                    : hitungSkorToaflJenjang(num);
-                                setSelectedEnglishPoin(j.poin);
+                                if (num >= activeRange.min && num <= activeRange.max) {
+                                  const j =
+                                    bahasaInggrisJenis === 'TOEFL'
+                                      ? hitungSkorToefl(num)
+                                      : bahasaInggrisJenis === 'IELTS'
+                                      ? hitungSkorIelts(num)
+                                      : bahasaInggrisJenis === 'TOEIC'
+                                      ? hitungSkorToeic(num)
+                                      : hitungSkorToaflJenjang(num);
+                                  setSelectedEnglishPoin(j.poin);
+                                } else {
+                                  setSelectedEnglishPoin(null);
+                                }
                               } else {
                                 setSelectedEnglishPoin(null);
                               }
                             }}
-                            className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0E4A3E]"
+                            className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 transition-colors ${
+                              isOutOfRange
+                                ? 'border-red-500 bg-red-50/40 focus:ring-red-300 text-red-900'
+                                : 'border-slate-300 focus:ring-[#0E4A3E]'
+                            }`}
                           />
+                          {isOutOfRange && (
+                            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-bold text-red-600">
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                Skor {bahasaInggrisJenis} tidak valid! Harus berada di rentang {activeRange.label}.
+                              </span>
+                            </p>
+                          )}
                         </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
