@@ -307,7 +307,7 @@ export default function FormPendaftaranPage() {
             tempat_lahir: student.tempat_lahir || existingPendaftaran?.tempat_lahir || '',
             tanggal_lahir: student.tanggal_lahir || existingPendaftaran?.tanggal_lahir || '',
             asal_sekolah: student.asal_sekolah || existingPendaftaran?.asal_sekolah || '',
-            total_sks: existingPendaftaran?.total_sks || 134,
+            total_sks: student.total_sks ?? existingPendaftaran?.total_sks ?? 0,
             golongan_darah: existingPendaftaran?.golongan_darah || 'O',
             riwayat_penyakit: existingPendaftaran?.riwayat_penyakit || '',
             alergi: existingPendaftaran?.alergi || '',

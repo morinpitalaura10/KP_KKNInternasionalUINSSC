@@ -168,7 +168,22 @@ export async function getBridgeProfile(token: string): Promise<{
     const prodi = String(raw?.program_studi_nama || raw?.prodi?.nama_prodi || raw?.prodi || 'Informatika').trim();
     const fakultas = String(raw?.fakultas_nama || raw?.fakultas?.nama_fakultas || raw?.fakultas || 'FITK').trim();
     const ipk = Number(raw?.ip_kumulatif || raw?.ipk) || 3.75;
-    const total_sks = Number(raw?.total_sks || raw?.sks_kumulatif || raw?.sks) || 134;
+    const rawSksCandidate =
+      raw?.sks_kumulatif ??
+      raw?.total_sks ??
+      raw?.sks_lulus ??
+      raw?.sks_ditempuh ??
+      raw?.sks_tempuh ??
+      raw?.sks_total ??
+      raw?.jumlah_sks ??
+      raw?.jml_sks ??
+      raw?.sks ??
+      (raw && typeof raw === 'object'
+        ? Object.entries(raw).find(
+            ([k, v]) => /sks/i.test(k) && v !== null && v !== '' && !isNaN(Number(v)) && Number(v) > 0
+          )?.[1]
+        : undefined);
+    const total_sks = rawSksCandidate !== undefined && Number(rawSksCandidate) > 0 ? Number(rawSksCandidate) : undefined;
     const tahunMasuk = Number(raw?.tahun_masuk) || 2023;
     const semester = Number(raw?.semester) || Math.min(8, Math.max(1, (2026 - tahunMasuk) * 2 + 1));
     const kelas = String(

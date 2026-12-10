@@ -214,6 +214,9 @@ export async function GET(req: NextRequest) {
           semester: mhs.semester || bridgeProfile?.semester || 7,
           kelas: mhs.kelas || bridgeProfile?.kelas || 'B',
           ipk: mhs.ipk ? parseFloat(mhs.ipk.toString()) : Number(bridgeProfile?.ipk || 0),
+          total_sks:
+            (bridgeProfile?.total_sks && bridgeProfile.total_sks > 0 ? bridgeProfile.total_sks : null) ??
+            (lastPendaftaran?.total_sks && lastPendaftaran.total_sks > 0 ? lastPendaftaran.total_sks : null),
           status_aktif: user.status !== false,
         },
         activePeriode: activePeriode
