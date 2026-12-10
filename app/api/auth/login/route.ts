@@ -258,6 +258,33 @@ export async function POST(req: NextRequest) {
       resetBruteForce(ipIdentifier);
       resetBruteForce(userIdentifier);
 
+      // Untuk mahasiswa: coba refresh profil terbaru (IPK, semester, SKS, dll.) dari Bridge SIAKAD
+      let freshBridgeToken: string | null = null;
+      if (localUser.role === 'mahasiswa') {
+        try {
+          const bridgeRefresh = await loginBridgeApi(cleanInput, cleanPassword);
+          if (bridgeRefresh.success && bridgeRefresh.token) {
+            freshBridgeToken = bridgeRefresh.token;
+            const profileRes = await getBridgeProfile(bridgeRefresh.token);
+            if (profileRes.success && profileRes.profile && localUser.mahasiswa) {
+              const bp = profileRes.profile;
+              const freshIpk = Number(bp.ipk);
+              const freshSemester = Number(bp.semester);
+              await prisma.mahasiswa.update({
+                where: { id_mahasiswa: localUser.mahasiswa.id_mahasiswa },
+                data: {
+                  ...(!isNaN(freshIpk) && freshIpk > 0 ? { ipk: freshIpk } : {}),
+                  ...(!isNaN(freshSemester) && freshSemester > 0 ? { semester: freshSemester } : {}),
+                  last_sync: new Date(),
+                },
+              });
+            }
+          }
+        } catch (bridgeSyncErr) {
+          console.warn('[Bridge Refresh] Dilewati, lanjut login lokal:', bridgeSyncErr);
+        }
+      }
+
       const customNim = cleanInput === '2388010040' ? '2388010040' : (localUser.nim || localUser.email.split('@')[0]);
       const safeUser = {
         id: String(localUser.id_user),
@@ -305,6 +332,15 @@ export async function POST(req: NextRequest) {
         sameSite: 'lax',
         maxAge: 60 * 60 * 24,
       });
+
+      if (freshBridgeToken) {
+        response.cookies.set('bridge_token', freshBridgeToken, {
+          path: '/',
+          httpOnly: true,
+          sameSite: 'lax',
+          maxAge: 60 * 60 * 24,
+        });
+      }
 
       return response;
     }

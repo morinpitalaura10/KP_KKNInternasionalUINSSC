@@ -211,9 +211,14 @@ export async function GET(req: NextRequest) {
           id_prodi: mhs.id_prodi || mhs.prodi?.id_prodi || null,
           fakultas: mhs.fakultas?.nama_fakultas || bridgeProfile?.fakultas || '',
           prodi: mhs.prodi?.nama_prodi || bridgeProfile?.prodi || '',
-          semester: mhs.semester || bridgeProfile?.semester || 7,
+          semester: Number(bridgeProfile?.semester) || mhs.semester || 7,
           kelas: mhs.kelas || bridgeProfile?.kelas || 'B',
-          ipk: mhs.ipk ? parseFloat(mhs.ipk.toString()) : Number(bridgeProfile?.ipk || 0),
+          ipk:
+            bridgeProfile?.ipk && Number(bridgeProfile.ipk) > 0
+              ? Number(bridgeProfile.ipk)
+              : mhs.ipk
+              ? parseFloat(mhs.ipk.toString())
+              : 0,
           total_sks:
             (bridgeProfile?.total_sks && bridgeProfile.total_sks > 0 ? bridgeProfile.total_sks : null) ??
             (lastPendaftaran?.total_sks && lastPendaftaran.total_sks > 0 ? lastPendaftaran.total_sks : null),
