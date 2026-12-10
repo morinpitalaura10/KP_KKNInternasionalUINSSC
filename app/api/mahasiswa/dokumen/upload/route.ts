@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
           tempat_lahir: '',
           tanggal_lahir: new Date('2003-01-01'),
           asal_sekolah: '',
-          total_sks: 100,
+          total_sks: 0,
           ipk: mhs.ipk ? parseFloat(mhs.ipk.toString()) : 3.5,
           deskripsi_diri: '-',
           golongan_darah: 'O',

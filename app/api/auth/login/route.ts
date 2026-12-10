@@ -270,6 +270,7 @@ export async function POST(req: NextRequest) {
               const bp = profileRes.profile;
               const freshIpk = Number(bp.ipk);
               const freshSemester = Number(bp.semester);
+              const freshSks = Number(bp.total_sks);
               await prisma.mahasiswa.update({
                 where: { id_mahasiswa: localUser.mahasiswa.id_mahasiswa },
                 data: {
@@ -278,6 +279,15 @@ export async function POST(req: NextRequest) {
                   last_sync: new Date(),
                 },
               });
+              if (!isNaN(freshSks) && freshSks > 0) {
+                await prisma.pendaftaran.updateMany({
+                  where: {
+                    id_mahasiswa: localUser.mahasiswa.id_mahasiswa,
+                    status_pendaftaran: 'Draft',
+                  },
+                  data: { total_sks: freshSks },
+                });
+              }
             }
           }
         } catch (bridgeSyncErr) {
