@@ -760,18 +760,19 @@ export default function MahasiswaFormPendaftaranView({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0E4A3E] mb-1">
-                    Total SKS Ditempuh <span className="text-red-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-[#0E4A3E]">Total SKS Ditempuh</label>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shadow-2xs">
+                      <Lock className="w-2.5 h-2.5 text-emerald-600" />
+                      SIAKAD (Terkunci)
+                    </span>
+                  </div>
                   <input
                     type="number"
                     name="total_sks"
-                    min={0}
-                    max={200}
                     value={formData.total_sks}
-                    onChange={handleChange}
-                    placeholder="Contoh: 138"
-                    className="w-full px-4 py-2.5 border border-slate-200 bg-white rounded-full text-sm text-slate-700 focus:outline-none focus:border-[#568E7D] focus:ring-2 focus:ring-[#568E7D]/20 font-medium"
+                    disabled
+                    className="w-full px-4 py-2.5 border border-slate-200 bg-slate-50 rounded-full text-sm text-slate-700 cursor-not-allowed font-medium"
                   />
                 </div>
 

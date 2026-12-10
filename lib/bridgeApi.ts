@@ -183,7 +183,70 @@ export async function getBridgeProfile(token: string): Promise<{
             ([k, v]) => /sks/i.test(k) && v !== null && v !== '' && !isNaN(Number(v)) && Number(v) > 0
           )?.[1]
         : undefined);
-    const total_sks = rawSksCandidate !== undefined && Number(rawSksCandidate) > 0 ? Number(rawSksCandidate) : undefined;
+    let total_sks = rawSksCandidate !== undefined && Number(rawSksCandidate) > 0 ? Number(rawSksCandidate) : undefined;
+
+    // Jika /api/v2/profil tidak mengembalikan field SKS, coba tarik dari endpoint transkrip / khs Bridge SIAKAD
+    if (!total_sks) {
+      const sksEndpoints = ['/api/v2/transkrip', '/api/v2/khs', '/api/v2/akademik/transkrip'];
+      for (const ep of sksEndpoints) {
+        try {
+          const sksCtrl = new AbortController();
+          const sksTimer = setTimeout(() => sksCtrl.abort(), 3500);
+          const sksRes = await fetch(`${baseUrl}${ep}`, {
+            method: 'GET',
+            headers: {
+              Accept: 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            signal: sksCtrl.signal,
+          });
+          clearTimeout(sksTimer);
+          if (!sksRes.ok) continue;
+          const sksJson = await sksRes.json().catch(() => null);
+          const d = sksJson?.data || sksJson;
+          if (!d) continue;
+
+          // 1. Cek langsung field total SKS di objek respons
+          const directSks =
+            d?.total_sks ??
+            d?.sks_kumulatif ??
+            d?.sks_lulus ??
+            d?.sks_ditempuh ??
+            d?.sks_tempuh ??
+            d?.jumlah_sks ??
+            d?.jml_sks ??
+            d?.summary?.total_sks ??
+            d?.summary?.sks_lulus;
+          if (directSks !== undefined && Number(directSks) > 0) {
+            total_sks = Number(directSks);
+            break;
+          }
+
+          // 2. Jika respons berupa array daftar mata kuliah / semester, jumlahkan SKS-nya
+          const list = Array.isArray(d)
+            ? d
+            : Array.isArray(d?.transkrip)
+            ? d.transkrip
+            : Array.isArray(d?.matakuliah)
+            ? d.matakuliah
+            : Array.isArray(d?.khs)
+            ? d.khs
+            : null;
+          if (list && list.length > 0) {
+            const summed = list.reduce((acc: number, item: any) => {
+              const val = Number(item?.sks ?? item?.sks_mk ?? item?.sks_semester ?? item?.total_sks ?? 0);
+              return acc + (isNaN(val) ? 0 : val);
+            }, 0);
+            if (summed > 0) {
+              total_sks = summed;
+              break;
+            }
+          }
+        } catch {
+          // Lanjut coba endpoint berikutnya
+        }
+      }
+    }
     const tahunMasuk = Number(raw?.tahun_masuk) || 2023;
     const semester = Number(raw?.semester) || Math.min(8, Math.max(1, (2026 - tahunMasuk) * 2 + 1));
     const kelas = String(
