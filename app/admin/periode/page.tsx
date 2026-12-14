@@ -118,6 +118,11 @@ export default function KelolaPeriodePage() {
       return;
     }
 
+    if (new Date(tanggalSelesai) < new Date(tanggalMulai)) {
+      setModalError('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+      return;
+    }
+
     setIsSubmitting(true);
     setStatusMessage(null);
 

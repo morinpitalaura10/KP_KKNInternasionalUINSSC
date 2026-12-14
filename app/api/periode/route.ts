@@ -65,6 +65,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (finalTglSelesai < finalTglMulai) {
+      return NextResponse.json(
+        { success: false, message: 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.' },
+        { status: 400 }
+      );
+    }
+
     const finalStatus = mapStatusToEnum(status || 'Aktif');
 
     // Single active period: jika periode baru berstatus Aktif, periode lain yang
@@ -129,6 +136,15 @@ export async function PUT(req: NextRequest) {
     const finalNama = nama || nama_periode;
     const finalTglMulai = (tanggalMulai || tanggal_mulai) ? new Date(tanggalMulai || tanggal_mulai) : undefined;
     const finalTglSelesai = (tanggalSelesai || tanggal_selesai) ? new Date(tanggalSelesai || tanggal_selesai) : undefined;
+
+    const effectiveMulai = finalTglMulai ?? existing.tanggal_mulai;
+    const effectiveSelesai = finalTglSelesai ?? existing.tanggal_selesai;
+    if (effectiveMulai && effectiveSelesai && effectiveSelesai < effectiveMulai) {
+      return NextResponse.json(
+        { success: false, message: 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.' },
+        { status: 400 }
+      );
+    }
 
     const finalStatus = status ? mapStatusToEnum(status) : undefined;
     const isActivating = finalStatus === 'Aktif' && existing.status !== 'Aktif';
