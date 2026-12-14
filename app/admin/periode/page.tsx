@@ -12,6 +12,7 @@ export default function KelolaPeriodePage() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Form Fields
   const [nama, setNama] = useState('');
@@ -88,6 +89,7 @@ export default function KelolaPeriodePage() {
     setStatus('Aktif');
     setKetuaLp2m('Dr. Faqiuddin Abdul Kodir, MA');
     setDeskripsi('');
+    setModalError(null);
     setIsModalOpen(true);
   };
 
@@ -103,14 +105,16 @@ export default function KelolaPeriodePage() {
     setStatus((item.status as any) || 'Aktif');
     setKetuaLp2m(item.ketuaLp2m || item.ketua_lp2m || 'Dr. Faqiuddin Abdul Kodir, MA');
     setDeskripsi(item.deskripsi || '');
+    setModalError(null);
     setIsModalOpen(true);
   };
 
   // Submit Handler (Create or Update)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setModalError(null);
     if (!nama.trim() || !tanggalMulai || !tanggalSelesai) {
-      alert('Harap lengkapi nama periode, tanggal mulai, dan tanggal selesai.');
+      setModalError('Harap lengkapi nama periode, tanggal mulai, dan tanggal selesai.');
       return;
     }
 
@@ -149,10 +153,14 @@ export default function KelolaPeriodePage() {
         });
         await fetchPeriodes();
       } else {
-        setStatusMessage({ type: 'error', text: json.message || 'Gagal menyimpan data periode.' });
+        const errMsg = json.message || 'Gagal menyimpan data periode.';
+        setModalError(errMsg);
+        setStatusMessage({ type: 'error', text: errMsg });
       }
     } catch {
-      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke database. Pastikan MySQL XAMPP aktif.' });
+      const errMsg = 'Gagal terhubung ke database. Pastikan MySQL XAMPP aktif.';
+      setModalError(errMsg);
+      setStatusMessage({ type: 'error', text: errMsg });
     } finally {
       setIsSubmitting(false);
     }
@@ -236,6 +244,8 @@ export default function KelolaPeriodePage() {
       formatDate={formatDate}
       isModalOpen={isModalOpen}
       setIsModalOpen={setIsModalOpen}
+      modalError={modalError}
+      setModalError={setModalError}
       isSubmitting={isSubmitting}
       editingId={editingId}
       nama={nama}

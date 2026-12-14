@@ -34,6 +34,8 @@ export interface AdminPeriodeViewProps {
   // Modal state & handlers
   isModalOpen: boolean;
   setIsModalOpen: (val: boolean) => void;
+  modalError?: string | null;
+  setModalError?: (msg: string | null) => void;
   isSubmitting: boolean;
   editingId: string | null;
   nama: string;
@@ -75,6 +77,8 @@ export function AdminPeriodeView({
   formatDate,
   isModalOpen,
   setIsModalOpen,
+  modalError,
+  setModalError,
   isSubmitting,
   editingId,
   nama,
@@ -265,7 +269,13 @@ export function AdminPeriodeView({
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
+              {modalError && (
+                <AlertBanner
+                  message={{ type: 'error', text: modalError }}
+                  onClose={() => setModalError?.(null)}
+                />
+              )}
               {/* Field 1: Nama Periode */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
