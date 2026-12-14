@@ -469,7 +469,10 @@ export function AdminPersyaratanView({
               </button>
             </div>
 
-            <form onSubmit={handleExecuteCopy} className="p-6 space-y-4">
+            <form onSubmit={handleExecuteCopy} noValidate className="p-6 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               {/* Periode Asal (Sumber) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">

@@ -350,7 +350,10 @@ export default function AdminInformasiView({
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Periode KKN <span className="text-slate-400 font-normal normal-case">(Pilih &quot;Semua Periode&quot; agar selalu aktif)</span>

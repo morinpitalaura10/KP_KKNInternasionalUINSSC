@@ -232,12 +232,8 @@ export default function AdminKriteriaPage() {
     e.preventDefault();
 
     const actualJenis = formJenis === 'Lainnya' ? formCustomJenis.trim() : formJenis;
-    if (!formNamaKriteria.trim()) {
-      setStatusMessage({ type: 'error', text: 'Nama kriteria wajib diisi!' });
-      return;
-    }
-    if (!actualJenis) {
-      setStatusMessage({ type: 'error', text: 'Jenis kriteria wajib ditentukan!' });
+    if (!formNamaKriteria.trim() || !actualJenis || !formBobot.toString().trim() || !formNilaiMaksimal.toString().trim() || !formMetodeNilai.trim()) {
+      setStatusMessage({ type: 'error', text: 'Semua field wajib diisi (nama_kriteria, bobot, nilai_maksimal, jenis, metode_nilai)!' });
       return;
     }
     const bobotNum = parseFloat(formBobot);

@@ -847,7 +847,10 @@ export default function AdminHasilAkhirView({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSaveStatus} className="p-6 space-y-4">
+            <form onSubmit={handleSaveStatus} noValidate className="p-6 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               {/* Student Card */}
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
                 <div className="flex items-center justify-between">
@@ -1176,7 +1179,10 @@ export default function AdminHasilAkhirView({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSaveKuota} className="space-y-5">
+            <form onSubmit={handleSaveKuota} noValidate className="space-y-5">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Input 1: Kuota Utama (Lolos) */}
                 <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl">
@@ -1305,7 +1311,10 @@ export default function AdminHasilAkhirView({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSaveBobot} className="space-y-5">
+            <form onSubmit={handleSaveBobot} noValidate className="space-y-5">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               {/* Live Formula Badge Preview */}
               <div className="p-4 bg-[#DDF2E8]/80 border border-[#b4e0ce] rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
                 <div>

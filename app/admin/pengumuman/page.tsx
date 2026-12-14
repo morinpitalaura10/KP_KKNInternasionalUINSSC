@@ -163,7 +163,7 @@ export default function AdminPengumumanPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!judul.trim() || !isi.trim() || !idPeriode) {
-      alert('Periode, judul, dan isi wajib diisi!');
+      setStatusMessage({ type: 'error', text: 'Periode, judul, dan isi wajib diisi!' });
       return;
     }
     setIsSubmitting(true);

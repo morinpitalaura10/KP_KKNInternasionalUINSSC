@@ -235,7 +235,7 @@ export function AdminPersyaratanAkademikView({
           <span className="text-sm font-semibold text-slate-600">Memuat konfigurasi persyaratan akademik...</span>
         </div>
       ) : (
-        <form onSubmit={handleSave} className="space-y-6">
+        <form onSubmit={handleSave} noValidate className="space-y-6">
           {/* ── CARD 1: Parameter Kriteria Akademik Utama ── */}
           <div className="bg-gradient-to-br from-[#EAF5F0]/70 via-white to-[#F2F8F5] rounded-2xl sm:rounded-3xl border border-[#C0E6D8] shadow-xs overflow-hidden">
             {/* Header Box */}
@@ -701,7 +701,10 @@ export function AdminPersyaratanAkademikView({
               </button>
             </div>
 
-            <form onSubmit={handleCreateFaculty} className="p-6 space-y-4">
+            <form onSubmit={handleCreateFaculty} noValidate className="p-6 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Nama Fakultas Baru *
@@ -776,7 +779,10 @@ export function AdminPersyaratanAkademikView({
               </button>
             </div>
 
-            <form onSubmit={handleCreateProdi} className="p-6 space-y-4">
+            <form onSubmit={handleCreateProdi} noValidate className="p-6 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Pilih Fakultas *
@@ -851,7 +857,10 @@ export function AdminPersyaratanAkademikView({
               </button>
             </div>
 
-            <form onSubmit={handleUpdateProdi} className="p-6 space-y-4">
+            <form onSubmit={handleUpdateProdi} noValidate className="p-6 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Nama Program Studi *
@@ -983,7 +992,10 @@ export function AdminPersyaratanAkademikView({
               </button>
             </div>
 
-            <form onSubmit={handleUpdateFaculty} className="p-6 space-y-4">
+            <form onSubmit={handleUpdateFaculty} noValidate className="p-6 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Nama Fakultas *

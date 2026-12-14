@@ -122,11 +122,11 @@ export default function AdminStaffPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nama.trim() || !email.trim() || !nip.trim()) {
-      alert('Nama, Email, dan NIP wajib diisi!');
+      setStatusMessage({ type: 'error', text: 'Nama, Email, dan NIP wajib diisi!' });
       return;
     }
     if (!editingId && !password) {
-      alert('Password wajib diisi untuk akun baru!');
+      setStatusMessage({ type: 'error', text: 'Password wajib diisi untuk akun baru!' });
       return;
     }
 

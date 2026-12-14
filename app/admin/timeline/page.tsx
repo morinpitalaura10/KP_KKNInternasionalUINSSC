@@ -282,7 +282,7 @@ export default function AdminKelolaTimelinePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!idPeriode || !namaTahapan.trim() || !tanggalMulai || !tanggalSelesai) {
-      setStatusMessage({ type: 'error', text: 'Periode, Nama Tahapan, dan Tanggal wajib diisi!' });
+      setStatusMessage({ type: 'error', text: 'Periode, Nama Tahapan, Tanggal Mulai, dan Tanggal Selesai wajib diisi!' });
       return;
     }
 

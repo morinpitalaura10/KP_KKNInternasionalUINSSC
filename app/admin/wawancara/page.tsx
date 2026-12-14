@@ -242,7 +242,7 @@ export default function AdminWawancaraPage() {
   const handleSaveKriteria = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!kriteriaNama.trim() || kriteriaBobot === '') {
-      setStatusMessage({ type: 'error', text: 'Nama kriteria dan bobot (%) wajib diisi!' });
+      setStatusMessage({ type: 'error', text: 'Periode, nama kriteria, dan bobot wajib diisi!' });
       return;
     }
 

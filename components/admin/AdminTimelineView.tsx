@@ -511,7 +511,10 @@ export function AdminTimelineView({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               {/* Periode */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">

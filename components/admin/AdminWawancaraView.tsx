@@ -469,7 +469,10 @@ export function AdminWawancaraView({
               </button>
             </div>
 
-            <form onSubmit={handleSubmitScore} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleSubmitScore} noValidate className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex items-center justify-between">
                 <div>
                   <h4 className="font-bold text-slate-800 text-sm sm:text-base">
@@ -793,7 +796,10 @@ export function AdminWawancaraView({
             </div>
 
             {/* Form Tambah / Edit Kriteria */}
-            <form onSubmit={handleSaveKriteria} className="bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+            <form onSubmit={handleSaveKriteria} noValidate className="bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                 <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                   <Plus className="w-4 h-4 text-[#0E4A3E]" />

@@ -324,7 +324,7 @@ export default function AdminKelolaSyaratAkademikPage() {
   const handleUpdateFaculty = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingFaculty || !editingFaculty.nama_fakultas.trim()) {
-      setStatusMessage({ type: 'error', text: 'Nama fakultas wajib diisi!' });
+      setStatusMessage({ type: 'error', text: 'ID fakultas dan nama fakultas wajib diisi!' });
       return;
     }
     setIsActionLoading(true);

@@ -639,7 +639,10 @@ export function AdminKriteriaView({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmitForm} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleSubmitForm} noValidate className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Periode KKN <span className="text-red-500">*</span>
@@ -864,7 +867,10 @@ export function AdminKriteriaView({
               </button>
             </div>
 
-            <form onSubmit={handleExecuteCopy} className="p-6 space-y-4">
+            <form onSubmit={handleExecuteCopy} noValidate className="p-6 space-y-4">
+              {statusMessage?.type === 'error' && (
+                <AlertBanner message={statusMessage} onClose={() => setStatusMessage(null)} />
+              )}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700">
                   Gelombang Asal (Sumber Kriteria) <span className="text-red-500">*</span>
