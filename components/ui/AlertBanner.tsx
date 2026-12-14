@@ -32,30 +32,33 @@ export default function AlertBanner({
   const [isVisible, setIsVisible] = useState(false);
   const [progress, setProgress] = useState(100);
   const isPausedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const alertText = typeof message === 'string' ? message : message?.text || '';
   const alertType = (typeof message === 'string' ? type : message?.type || type) as string;
 
   useEffect(() => {
-    if (message) {
+    if (alertText) {
       setIsVisible(true);
       setProgress(100);
+      isPausedRef.current = false;
 
       if (!autoClose) return;
 
-      const startTime = Date.now();
       const intervalTime = 50;
+      let elapsed = 0;
 
       const timer = setInterval(() => {
         if (isPausedRef.current) return;
-        const elapsed = Date.now() - startTime;
+        elapsed += intervalTime;
         const remaining = Math.max(0, 100 - (elapsed / duration) * 100);
         setProgress(remaining);
 
         if (remaining <= 0) {
           clearInterval(timer);
           setIsVisible(false);
-          if (onClose) onClose();
+          onCloseRef.current?.();
         }
       }, intervalTime);
 
@@ -63,7 +66,7 @@ export default function AlertBanner({
     } else {
       setIsVisible(false);
     }
-  }, [message, duration, autoClose, onClose]);
+  }, [alertText, alertType, duration, autoClose]);
 
   const handleClose = () => {
     setIsVisible(false);
