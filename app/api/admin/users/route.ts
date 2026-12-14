@@ -291,11 +291,14 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    // Pastikan tidak menghapus satu-satunya admin
+    // Pastikan tidak menghapus satu-satunya admin atau satu-satunya admin aktif
     const totalAdmin = await prisma.user.count({
       where: { role: 'admin' },
     });
-    if (totalAdmin <= 1) {
+    const activeAdminCount = await prisma.user.count({
+      where: { role: 'admin', status: true },
+    });
+    if (totalAdmin <= 1 || (existing.status && activeAdminCount <= 1)) {
       return NextResponse.json(
         {
           success: false,
