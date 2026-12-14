@@ -499,7 +499,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 3. Jika calculate_spk diminta: auto-generate hasil_seleksi untuk pendaftar yang belum terdaftar di hasil_seleksi
+    // 3. Jika calculate_spk diminta: generate & sinkronkan hasil_seleksi dari data real (IPK & nilai wawancara)
     let newlyCreatedCount = 0;
     if (calculate_spk || apply_ranking) {
       const allPendaftaran = await prisma.pendaftaran.findMany({
@@ -510,6 +510,14 @@ export async function POST(req: NextRequest) {
         include: {
           hasil_seleksi: true,
           mahasiswa: true,
+          wawancara: {
+            include: {
+              nilai_wawancara: {
+                include: { kriteria_wawancara: true },
+              },
+            },
+            orderBy: { id_wawancara: 'desc' },
+          },
         },
       });
 
@@ -526,13 +534,26 @@ export async function POST(req: NextRequest) {
       const activeBobotWawancara = firstExisting ? parseFloat(firstExisting.bobot_wawancara.toString()) : 30.0;
 
       for (const p of allPendaftaran) {
-        if (!p.hasil_seleksi) {
-          // Hitung nilai substansi dari IPK (skala 100)
-          const rawIpk = p.ipk ? parseFloat(p.ipk.toString()) : (p.mahasiswa?.ipk ? parseFloat(p.mahasiswa.ipk.toString()) : 3.5);
-          const nilaiSubstansi = Math.min(98, Math.max(70, Math.round(((rawIpk / 4.0) * 85 + 10) * 10) / 10));
-          const nilaiWawancara = 85.0;
-          const nilaiAkhir = Math.round(((nilaiSubstansi * (activeBobotSubstansi / 100)) + (nilaiWawancara * (activeBobotWawancara / 100))) * 100) / 100;
+        // Hitung nilai substansi dari IPK (skala 100)
+        const rawIpk = p.ipk ? parseFloat(p.ipk.toString()) : (p.mahasiswa?.ipk ? parseFloat(p.mahasiswa.ipk.toString()) : 3.5);
+        const nilaiSubstansi = Math.min(98, Math.max(70, Math.round(((rawIpk / 4.0) * 85 + 10) * 10) / 10));
 
+        // Hitung nilai wawancara ASLI dari tabel wawancara & nilai_wawancara (sama persis dengan Staff/Admin Wawancara)
+        const latestWawancara = p.wawancara?.find((w) => w.nilai_wawancara && w.nilai_wawancara.length > 0);
+        let nilaiWawancara = 0;
+        if (latestWawancara && latestWawancara.nilai_wawancara.length > 0) {
+          let totalWeightedScore = 0;
+          for (const nw of latestWawancara.nilai_wawancara) {
+            const bobot = nw.kriteria_wawancara?.bobot ? parseFloat(nw.kriteria_wawancara.bobot.toString()) : 0;
+            const nilai = nw.nilai ? parseFloat(nw.nilai.toString()) : 0;
+            totalWeightedScore += nilai * (bobot / 100);
+          }
+          nilaiWawancara = parseFloat(totalWeightedScore.toFixed(2));
+        }
+
+        const nilaiAkhir = Math.round(((nilaiSubstansi * (activeBobotSubstansi / 100)) + (nilaiWawancara * (activeBobotWawancara / 100))) * 100) / 100;
+
+        if (!p.hasil_seleksi) {
           await prisma.hasil_seleksi.create({
             data: {
               id_pendaftaran: p.id_pendaftaran,
@@ -549,6 +570,17 @@ export async function POST(req: NextRequest) {
             },
           });
           newlyCreatedCount++;
+        } else if (calculate_spk) {
+          // Sinkronkan ulang nilai wawancara & nilai akhir terbaru saat Admin klik Kalkulasi SPK
+          const currentSubstansi = parseFloat(p.hasil_seleksi.nilai_substansi.toString());
+          const updatedAkhir = Math.round(((currentSubstansi * (activeBobotSubstansi / 100)) + (nilaiWawancara * (activeBobotWawancara / 100))) * 100) / 100;
+          await prisma.hasil_seleksi.update({
+            where: { id_hasil: p.hasil_seleksi.id_hasil },
+            data: {
+              nilai_wawancara: nilaiWawancara,
+              nilai_akhir: updatedAkhir,
+            },
+          });
         }
       }
     }
