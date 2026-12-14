@@ -241,8 +241,25 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'ID Pendaftaran wajib diisi!' }, { status: 400 });
     }
 
-    await prisma.pendaftaran.delete({
+    const existing = await prisma.pendaftaran.findUnique({
       where: { id_pendaftaran: targetId },
+      select: { id_pendaftaran: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ success: false, message: 'Data pendaftaran tidak ditemukan' }, { status: 404 });
+    }
+
+    // Hapus relasi yang tidak memiliki onDelete: Cascade (hasil_seleksi & surat) terlebih dahulu
+    await prisma.$transaction(async (tx) => {
+      await tx.hasil_seleksi.deleteMany({ where: { id_pendaftaran: targetId } });
+      await tx.surat.updateMany({
+        where: { id_pendaftaran: targetId },
+        data: { id_pendaftaran: null },
+      });
+      await tx.pendaftaran.delete({
+        where: { id_pendaftaran: targetId },
+      });
     });
 
     return NextResponse.json({ success: true, message: 'Data pendaftaran berhasil dihapus!' });
