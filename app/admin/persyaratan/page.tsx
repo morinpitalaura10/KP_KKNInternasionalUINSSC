@@ -22,6 +22,7 @@ export default function AdminKelolaPersyaratanPage() {
 
   // Modal Create / Edit Dokumen
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PersyaratanItem | null>(null);
@@ -122,6 +123,7 @@ export default function AdminKelolaPersyaratanPage() {
     setWajib(true);
     setIdPeriode('');
     setEditingId(null);
+    setModalError(null);
   };
 
   const handleOpenCreate = () => {
@@ -209,13 +211,15 @@ export default function AdminKelolaPersyaratanPage() {
     setUkuranMaksimal(String(item.ukuran_maksimal));
     setWajib(item.wajib);
     setIdPeriode(item.id_periode ? String(item.id_periode) : '');
+    setModalError(null);
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setModalError(null);
     if (!namaPersyaratan.trim() || !deskripsi.trim() || !formatFile.trim() || !idPeriode) {
-      setStatusMessage({ type: 'error', text: 'Semua field wajib diisi (Periode, Nama, Deskripsi, Format File)!' });
+      setModalError('id_periode, nama_persyaratan, deskripsi, dan format_file wajib diisi!');
       return;
     }
     setIsSubmitting(true);
@@ -248,10 +252,14 @@ export default function AdminKelolaPersyaratanPage() {
         });
         await fetchData();
       } else {
-        setStatusMessage({ type: 'error', text: json.message || 'Gagal menyimpan persyaratan.' });
+        const errMsg = json.message || 'Gagal menyimpan persyaratan.';
+        setModalError(errMsg);
+        setStatusMessage({ type: 'error', text: errMsg });
       }
     } catch {
-      setStatusMessage({ type: 'error', text: 'Gagal terhubung ke database MySQL.' });
+      const errMsg = 'Gagal terhubung ke database MySQL.';
+      setModalError(errMsg);
+      setStatusMessage({ type: 'error', text: errMsg });
     } finally {
       setIsSubmitting(false);
     }
@@ -331,6 +339,8 @@ export default function AdminKelolaPersyaratanPage() {
       formatFileSize={formatFileSize}
       isModalOpen={isModalOpen}
       setIsModalOpen={setIsModalOpen}
+      modalError={modalError}
+      setModalError={setModalError}
       isSubmitting={isSubmitting}
       editingId={editingId}
       idPeriode={idPeriode}

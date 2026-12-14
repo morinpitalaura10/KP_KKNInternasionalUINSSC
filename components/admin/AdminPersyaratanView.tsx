@@ -103,6 +103,8 @@ export interface AdminPersyaratanViewProps {
   // Modals
   isModalOpen: boolean;
   setIsModalOpen: (val: boolean) => void;
+  modalError?: string | null;
+  setModalError?: (val: string | null) => void;
   isSubmitting: boolean;
   editingId: number | null;
   idPeriode: string;
@@ -165,6 +167,8 @@ export function AdminPersyaratanView({
   formatFileSize,
   isModalOpen,
   setIsModalOpen,
+  modalError,
+  setModalError,
   isSubmitting,
   editingId,
   idPeriode,
@@ -643,7 +647,13 @@ export function AdminPersyaratanView({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
+              {modalError && (
+                <AlertBanner
+                  message={{ type: 'error', text: modalError }}
+                  onClose={() => setModalError?.(null)}
+                />
+              )}
               {/* Template Shortcut Buttons */}
               {!editingId && (
                 <div className="bg-[#F2F8F5] border border-[#C0E6D8] rounded-xl p-3 space-y-2">
