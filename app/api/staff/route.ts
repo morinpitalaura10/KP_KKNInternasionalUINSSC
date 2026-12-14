@@ -42,7 +42,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { nama, email, password, nip, no_hp } = body;
+    const { nama, email, password, nip, no_hp, status } = body;
+    const finalStatus = status !== undefined ? Boolean(status) : true;
 
     if (!nama || !email || !password || !nip || !no_hp) {
       return NextResponse.json(
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
           email,
           password: hashedPassword,
           role: 'staff',
-          status: true,
+          status: finalStatus,
         },
       });
 
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
           id_user: newUser.id_user,
           nip,
           no_hp,
-          status: true,
+          status: finalStatus,
         },
         include: { users: { select: { id_user: true, nama: true, email: true, status: true } } },
       });
@@ -108,7 +109,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
-    const { id, id_staff, nama, email, nip, no_hp, password } = body;
+    const { id, id_staff, nama, email, nip, no_hp, password, status } = body;
 
     const targetId = parseInt(String(id || id_staff), 10);
     if (!targetId || isNaN(targetId)) {
@@ -144,6 +145,7 @@ export async function PUT(req: NextRequest) {
       const userUpdateData: any = {};
       if (nama) userUpdateData.nama = nama;
       if (email) userUpdateData.email = email;
+      if (status !== undefined) userUpdateData.status = Boolean(status);
       if (password && String(password).trim().length > 0) {
         const cleanPw = String(password).trim();
         const pwValidation = validateStrongPassword(cleanPw);
@@ -164,6 +166,7 @@ export async function PUT(req: NextRequest) {
       const staffUpdateData: any = {};
       if (nip) staffUpdateData.nip = nip;
       if (no_hp) staffUpdateData.no_hp = no_hp;
+      if (status !== undefined) staffUpdateData.status = Boolean(status);
 
       const updatedStaff = await tx.staff.update({
         where: { id_staff: targetId },
@@ -220,9 +223,16 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'id_user wajib disertakan!' }, { status: 400 });
     }
 
-    await prisma.user.update({
-      where: { id_user: parseInt(String(id_user), 10) },
-      data: { status: Boolean(status) },
+    const parsedUserId = parseInt(String(id_user), 10);
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id_user: parsedUserId },
+        data: { status: Boolean(status) },
+      });
+      await tx.staff.updateMany({
+        where: { id_user: parsedUserId },
+        data: { status: Boolean(status) },
+      });
     });
 
     return NextResponse.json({ success: true, message: 'Status akun staff berhasil diperbarui!' });
