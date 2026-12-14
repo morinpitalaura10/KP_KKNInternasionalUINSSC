@@ -23,6 +23,7 @@ export default function AdminKelolaNegaraPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingFoto, setIsUploadingFoto] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Delete State
   const [deleteTarget, setDeleteTarget] = useState<NegaraItem | null>(null);
@@ -73,6 +74,7 @@ export default function AdminKelolaNegaraPage() {
     setFormDeskripsi('');
     setFormAddToPeriode(true);
     setUploadError(null);
+    setModalError(null);
     setIsModalOpen(true);
   };
 
@@ -85,6 +87,7 @@ export default function AdminKelolaNegaraPage() {
     setFormDeskripsi(item.deskripsi || '');
     setFormAddToPeriode(item.isActiveInCurrentPeriode);
     setUploadError(null);
+    setModalError(null);
     setIsModalOpen(true);
   };
 
@@ -122,7 +125,11 @@ export default function AdminKelolaNegaraPage() {
   // Submit Modal
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formNama.trim()) return;
+    setModalError(null);
+    if (!formNama.trim()) {
+      setModalError('Nama negara wajib diisi!');
+      return;
+    }
 
     setIsSubmitting(true);
     setStatusMessage(null);
@@ -146,6 +153,7 @@ export default function AdminKelolaNegaraPage() {
           setIsModalOpen(false);
           fetchNegara();
         } else {
+          setModalError(json.message || 'Gagal menyimpan data negara.');
           setStatusMessage({ type: 'error', text: json.message });
         }
       } else if (activeItem) {
@@ -167,10 +175,12 @@ export default function AdminKelolaNegaraPage() {
           setIsModalOpen(false);
           fetchNegara();
         } else {
+          setModalError(json.message || 'Gagal memperbarui data negara.');
           setStatusMessage({ type: 'error', text: json.message });
         }
       }
     } catch {
+      setModalError('Gagal memproses data negara.');
       setStatusMessage({ type: 'error', text: 'Gagal memproses data negara.' });
     } finally {
       setIsSubmitting(false);
@@ -279,6 +289,8 @@ export default function AdminKelolaNegaraPage() {
       isSubmitting={isSubmitting}
       isUploadingFoto={isUploadingFoto}
       uploadError={uploadError}
+      modalError={modalError}
+      setModalError={setModalError}
       handleOpenCreate={handleOpenCreate}
       handleOpenEdit={handleOpenEdit}
       handleUploadFoto={handleUploadFoto}

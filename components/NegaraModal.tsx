@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Globe, X, Upload, Loader2, AlertCircle } from 'lucide-react';
+import { AlertBanner } from '@/components/ui';
 
 interface ActivePeriode {
   id_periode: number;
@@ -26,6 +27,8 @@ export interface NegaraModalProps {
   isSubmitting: boolean;
   isUploadingFoto: boolean;
   uploadError: string | null;
+  modalError?: string | null;
+  setModalError?: (val: string | null) => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
   onUploadFoto: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -48,6 +51,8 @@ export default function NegaraModal({
   isSubmitting,
   isUploadingFoto,
   uploadError,
+  modalError,
+  setModalError,
   onClose,
   onSubmit,
   onUploadFoto,
@@ -74,7 +79,13 @@ export default function NegaraModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={onSubmit} className="p-6 space-y-4">
+        <form onSubmit={onSubmit} noValidate className="p-6 space-y-4">
+          {modalError && (
+            <AlertBanner
+              message={{ type: 'error', text: modalError }}
+              onClose={() => setModalError?.(null)}
+            />
+          )}
           <div>
             <label className="block text-xs font-bold text-[#0E4A3E] mb-1.5">
               Nama Negara Tujuan <span className="text-red-500">*</span>

@@ -59,6 +59,8 @@ export interface AdminNegaraViewProps {
   isSubmitting: boolean;
   isUploadingFoto: boolean;
   uploadError: string | null;
+  modalError?: string | null;
+  setModalError?: (val: string | null) => void;
   handleOpenCreate: () => void;
   handleOpenEdit: (item: NegaraItem) => void;
   handleUploadFoto: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
@@ -101,6 +103,8 @@ export function AdminNegaraView({
   isSubmitting,
   isUploadingFoto,
   uploadError,
+  modalError,
+  setModalError,
   handleOpenCreate,
   handleOpenEdit,
   handleUploadFoto,
@@ -348,6 +352,8 @@ export function AdminNegaraView({
         isSubmitting={isSubmitting}
         isUploadingFoto={isUploadingFoto}
         uploadError={uploadError}
+        modalError={modalError}
+        setModalError={setModalError}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleSubmit}
         onUploadFoto={handleUploadFoto}
